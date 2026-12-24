@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Studio">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f5f4f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0c0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -30,11 +30,11 @@
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0d0c0f; --surface:#17151a; --raised:#35313a; --fg:#f4f2f6; --muted:#9b96a3; --line:rgba(255,255,255,.08);
+  --bg:#000000; --surface:#17151a; --raised:#35313a; --fg:#f4f2f6; --muted:#9b96a3; --line:rgba(255,255,255,.08);
   --glass:rgba(23,21,26,.84); --chip:rgba(255,255,255,.08); --scrim:rgba(0,0,0,.55); --danger:#ff6b6b;
   --np-bg:#000000; --np-fg:#f4f2f6; --np-muted:#9b96a3; --np-track:rgba(255,255,255,.18); --np-chip:rgba(255,255,255,.09); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0d0c0f; --surface:#17151a; --raised:#35313a; --fg:#f4f2f6; --muted:#9b96a3; --line:rgba(255,255,255,.08);
+  --bg:#000000; --surface:#17151a; --raised:#35313a; --fg:#f4f2f6; --muted:#9b96a3; --line:rgba(255,255,255,.08);
   --glass:rgba(23,21,26,.84); --chip:rgba(255,255,255,.08); --scrim:rgba(0,0,0,.55); --danger:#ff6b6b;
   --np-bg:#000000; --np-fg:#f4f2f6; --np-muted:#9b96a3; --np-track:rgba(255,255,255,.18); --np-chip:rgba(255,255,255,.09); color-scheme:dark}
 
@@ -642,7 +642,7 @@ const SORTS={added:'Recenti',title:'Titolo',folder:'Cartella',duration:'Durata',
 const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme=document.documentElement.getAttribute('data-theme');
-function statusBar(){const np=$('np').classList.contains('open'),d=darkNow(),c=np?(d?'#000000':'#ffffff'):(d?'#0d0c0f':'#f5f4f7');document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c});
+function statusBar(){const np=$('np').classList.contains('open'),d=darkNow(),c=np?(d?'#000000':'#ffffff'):(d?'#000000':'#f5f4f7');document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c});
   /* su iPhone la striscia dell'orologio può seguire lo sfondo della pagina e non theme-color: con il brano aperto prende lo stesso colore */
   for(const e of[document.documentElement,document.body])e.style.backgroundColor=np?c:'';$('navbar').style.visibility=np?'hidden':''}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>statusBar());
@@ -2565,10 +2565,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=104;
+const APP_NUM=105;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224160959';
+const APP_VER='20261224161550';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
