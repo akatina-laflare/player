@@ -115,8 +115,8 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 @keyframes artIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 @keyframes miniIn{from{transform:translateY(calc(100% + 40px));opacity:.4}to{transform:none;opacity:1}}
 @keyframes toastIn{from{transform:translate(-50%,12px)}to{transform:translate(-50%,0)}}
-.list.anim .row{animation:rowIn .32s cubic-bezier(.2,.8,.2,1) both}
-.grid.anim .card{animation:rowIn .36s cubic-bezier(.2,.8,.2,1) both}
+.row.in{animation:rowIn .32s cubic-bezier(.2,.8,.2,1) both}
+.card.in{animation:rowIn .36s cubic-bezier(.2,.8,.2,1) both}
 .pop{animation:pop .38s cubic-bezier(.3,1.6,.5,1)}
 .big.swap{animation:artIn .42s cubic-bezier(.2,.8,.2,1)}
 .mini.enter{animation:miniIn .35s cubic-bezier(.2,.8,.2,1)}
@@ -328,7 +328,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   --lg-shadow:0 14px 36px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.35);--lg-soft:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25)}
 /* mini player: capsula sospesa */
 .mini{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:min(700px,calc(100% - 20px));margin-inline:auto;padding:8px 8px 8px 8px;border-radius:26px;
-  background:var(--lg-bg);backdrop-filter:blur(30px) saturate(1.9);-webkit-backdrop-filter:blur(30px) saturate(1.9);border:1px solid var(--lg-line);border-top:1px solid var(--lg-line);
+  background:var(--lg-bg);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8);border:1px solid var(--lg-line);border-top:1px solid var(--lg-line);
   box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge),inset 0 -1px 1px rgba(255,255,255,.06);overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .mini::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,var(--lg-shine),transparent 48%);pointer-events:none;opacity:.7}
 .mini:has(.open:active){transform:scale(.985)}
@@ -337,19 +337,29 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .mini-prog{top:auto;bottom:2px;left:18px;width:calc(100% - 36px);height:2px;border-radius:2px;opacity:.85}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px));background:rgba(28,26,32,.72);color:#fff;backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border-radius:18px;padding:11px 16px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14)}
 /* barra in alto */
-.navbar{background:var(--lg-bg);backdrop-filter:blur(30px) saturate(1.9);-webkit-backdrop-filter:blur(30px) saturate(1.9);border-bottom:1px solid var(--lg-line);box-shadow:inset 0 -1px 0 var(--lg-edge)}
+.navbar{background:var(--lg-bg);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8);border-bottom:1px solid var(--lg-line);box-shadow:inset 0 -1px 0 var(--lg-edge)}
+/* i vetri costano: quelli che non si vedono sono spenti del tutto */
+.navbar{visibility:hidden;transition:transform .25s ease,opacity .2s ease,visibility 0s .25s}
+.navbar.show{visibility:visible;transition-delay:0s}
+.toast,.swhint{visibility:hidden}
+.toast{transition:opacity .2s,visibility 0s .2s}.toast.show{visibility:visible;transition-delay:0s}
+.swhint.show,.swhint.out{visibility:visible}
+.mini,.selact,.sheet,.np{contain:layout style}
+.np.open,.np.drag,.sheet:not([hidden]){will-change:transform}
+/* la barretta scorre in modo continuo tra un aggiornamento e l'altro */
+.mini-prog{transition:transform .28s linear}
 /* pulsanti tondi in alto: bolle di vetro */
-.top-btns .ib{background:var(--lg-bg2);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8)}
+.top-btns .ib{background:var(--lg-bg2);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge)}
 .top-btns .ib.on{background:var(--accent)}
 /* selettore Brani / Cartelle / Preferiti */
 .seg{background:var(--lg-bg2);border-radius:16px;padding:3px;box-shadow:inset 0 1px 2px rgba(20,16,30,.06),inset 0 0 0 1px var(--lg-line)}
 .seg button{border-radius:13px;transition:background .3s cubic-bezier(.2,.8,.2,1),color .2s,box-shadow .3s}
-.seg button[aria-selected="true"]{background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.seg button[aria-selected="true"]{background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge)}
 /* ricerca e pulsanti principali */
 .search,.pill{box-shadow:inset 0 1px 0 var(--lg-edge),inset 0 0 0 1px var(--lg-line);border-radius:14px}
 /* fogli (menu, impostazioni) */
 .sheet{background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(34px) saturate(1.8);-webkit-backdrop-filter:blur(34px) saturate(1.8);border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.18),inset 0 1px 0 var(--lg-edge)}
-.instbar{background:var(--lg-bg);backdrop-filter:blur(30px) saturate(1.9);-webkit-backdrop-filter:blur(30px) saturate(1.9);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge)}
+.instbar{background:var(--lg-bg);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge)}
 .jampill{box-shadow:inset 0 1px 0 var(--lg-edge),inset 0 0 0 1px var(--lg-line)}
 /* schermata di ascolto: pulsanti in vetro sopra lo sfondo */
 .np .chip{background:color-mix(in srgb,var(--np-chip) 100%,transparent);box-shadow:inset 0 1px 0 var(--lg-edge),inset 0 0 0 1px var(--lg-line)}
@@ -385,12 +395,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .instbar .txt{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px}
 .instbar .txt span{color:var(--muted);font-size:13px}
 /* selezione di più brani */
-.selbar{position:fixed;left:0;right:0;top:0;z-index:7;padding:env(safe-area-inset-top,0px) 12px 0;background:var(--lg-bg);backdrop-filter:blur(30px) saturate(1.9);-webkit-backdrop-filter:blur(30px) saturate(1.9);border-bottom:1px solid var(--lg-line);transform:translateY(-110%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+.selbar{position:fixed;left:0;right:0;top:0;z-index:7;padding:env(safe-area-inset-top,0px) 12px 0;background:var(--lg-bg);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8);border-bottom:1px solid var(--lg-line);transform:translateY(-110%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
 .selbar-in{max-width:720px;margin:0 auto;height:52px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .selbar button{color:var(--accent);font-size:16px;padding:12px 6px;justify-self:start}
 .selbar button:last-child{justify-self:end;font-weight:600}
 .selbar b{font-size:16px;font-variant-numeric:tabular-nums}
-.selact{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:min(700px,calc(100% - 20px));margin-inline:auto;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:26px;background:var(--lg-bg);backdrop-filter:blur(30px) saturate(1.9);-webkit-backdrop-filter:blur(30px) saturate(1.9);border:1px solid var(--lg-line);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge);transform:translateY(calc(100% + 50px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+.selact{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:min(700px,calc(100% - 20px));margin-inline:auto;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);padding:6px;border-radius:26px;background:var(--lg-bg);backdrop-filter:blur(18px) saturate(1.8);-webkit-backdrop-filter:blur(18px) saturate(1.8);border:1px solid var(--lg-line);box-shadow:var(--lg-shadow),inset 0 1px 0 var(--lg-edge);transform:translateY(calc(100% + 50px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 .selact button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;min-width:0;border-radius:20px;font-size:11px;font-weight:500;color:var(--fg)}
 .selact button svg{width:22px;height:22px;color:var(--accent)}
 .selact button:active{background:var(--chip)}
@@ -408,7 +418,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .selecting .card.sel .art{outline:3px solid var(--accent);outline-offset:2px}
 .selecting .card.sel .art::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
 .selecting .card.add{opacity:.35;pointer-events:none}
-@media (prefers-reduced-motion: reduce){.selbar,.selact{transition:none}.list.anim .row,.grid.anim .card,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.big,.sheet,.scrim{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
+@media (prefers-reduced-motion: reduce){.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.big,.sheet,.scrim{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
 <div class="navbar" id="navbar" aria-hidden="true">
@@ -642,8 +652,14 @@ const darkNow=()=>{const t=document.documentElement.getAttribute('data-theme');r
 function palette(seed){if(SET.coverStyle==='classica'){const c=darkNow()?'#2a292f':'#e9e9ec';return[c,c,c]}if(SET.coverStyle==='grafite')return['hsl(260 6% 52%)','hsl(260 6% 36%)','hsl(260 6% 20%)'];const a=hash(seed)%360;return[`hsl(${a} 28% 50%)`,`hsl(${a} 24% 36%)`,`hsl(${a} 20% 22%)`]}
 const gradient=seed=>{if(SET.coverStyle==='classica')return'var(--cov-bg)';const[p,q,r]=palette(seed);return`radial-gradient(circle at 25% 20%,${p},transparent 60%),radial-gradient(circle at 85% 80%,${q},transparent 65%),${r}`};
 const coverOf=t=>t?(t.cover||S.covers[t.folder]||null):null;
-function paintArt(el,t,seed){const c=coverOf(t);if(c){el.style.background=`url("${c}") center/cover`;el.innerHTML=''}else{el.style.background=gradient(seed||t&&(t.name)||'');el.innerHTML=ICON.note}}
-function paintFolderArt(el,f){const c=S.covers[f]||(S.tracks.find(t=>t.folder===f&&t.cover)||{}).cover;if(c){el.style.background=`url("${c}") center/cover`;el.innerHTML=''}else{el.style.background=gradient(f);el.innerHTML=ICON.note}}
+/* le copertine sono salvate come testo lungo: per disegnarle uso un indirizzo breve, uno per immagine, condiviso da tutte le righe */
+const artUrls=new Map();
+function artUrl(c){let u=artUrls.get(c);if(u)return u;u=c;try{const i=c.indexOf(',');if(c.startsWith('data:')&&c.slice(0,i).endsWith(';base64')){const b=atob(c.slice(i+1)),a=new Uint8Array(b.length);for(let k=0;k<a.length;k++)a[k]=b.charCodeAt(k);u=URL.createObjectURL(new Blob([a],{type:c.slice(5,i-7)}))}}catch(e){u=c}artUrls.set(c,u);return u}
+const artBg=(c,seed)=>c?`url('${artUrl(c)}') center/cover`:gradient(seed||'');
+/* ridisegna solo se la copertina è cambiata davvero */
+function setArt(el,c,seed){const k=artBg(c,seed);if(el._art===k)return;el._art=k;el.style.background=k;el.innerHTML=c?'':ICON.note}
+function paintArt(el,t,seed){setArt(el,coverOf(t),seed||t&&t.name)}
+function paintFolderArt(el,f){const c=S.covers[f]||(S.tracks.find(t=>t.folder===f&&t.cover)||{}).cover;setArt(el,c,f)}
 const artMemo={};
 function artPNG(t){const c=coverOf(t);if(c)return c;const mk=SET.coverStyle==='tinta'?null:SET.coverStyle+'|'+darkNow();if(mk&&artMemo[mk])return artMemo[mk];try{const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');const[p,q,r]=palette(t.name);
   x.fillStyle=r;x.fillRect(0,0,512,512);let g=x.createRadialGradient(128,100,0,128,100,330);g.addColorStop(0,p);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,512,512);
@@ -864,9 +880,9 @@ function folderSort(a){return SET.sort==='added'?[...a].sort((x,y)=>x.name.local
 function folders(){const m=new Map();for(const t of lib()){if(!m.has(t.folder))m.set(t.folder,[]);m.get(t.folder).push(t)}
   return[...m.entries()].map(([f,ts])=>({f,ts,dur:ts.reduce((s,t)=>s+(t.duration||0),0)})).sort((a,b)=>a.f.localeCompare(b.f,'it',{numeric:true,sensitivity:'base'}))}
 function techLine(t){const i=t.info||{};if(!SET.tech)return'';if(i.fmt==='WAV'&&i.bits)return`WAV ${i.bits}-bit${i.float?' float':''}`;if(i.lossless)return i.fmt+' lossless';return i.kbps?`${i.fmt} ${i.kbps} kbps`:i.fmt||''}
-function rowHTML(t){const playing=t.id===S.curId;const sub=[S.tab!=='folder'?lastSeg(t.folder):null,t.duration?fmt(t.duration):null,techLine(t)].filter(Boolean).join(' · ');
-  return`<li class="row${playing?' playing':''}${audio.paused?' paused':''}" data-id="${t.id}" role="button" tabindex="0">
-    <div class="art" data-art="${t.id}"></div>
+function rowHTML(t){const c=coverOf(t),sub=[S.tab!=='folder'?lastSeg(t.folder):null,t.duration?fmt(t.duration):null,techLine(t)].filter(Boolean).join(' · ');
+  return`<li class="row" data-id="${t.id}" role="button" tabindex="0">
+    <div class="art" data-art="${t.id}" style="background:${artBg(c,t.name)}">${c?'':ICON.note}</div>
     <div class="meta"><div class="txt"><div class="t">${esc(t.name)}</div><div class="s">${t.demo?'<span class="tag">Esempio</span>':''}${esc(sub)}</div></div>
     ${isCloud(t)&&t.offline?`<span class="s" aria-label="Scaricato sul telefono" title="Scaricato sul telefono">${ICON.down}</span>`:''}${t.fav?`<span class="heart" aria-label="Preferito">${ICON.heart(14,true)}</span>`:''}
     <button class="more" data-more="${t.id}" aria-label="Opzioni per ${esc(t.name)}">${ICON.more}</button>${S.tab==='playlist'&&!S.query?'<span class="grip" data-grip aria-label="Trascina per riordinare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></span>':''}</div></li>`}
@@ -885,16 +901,16 @@ function render(){if(S.sel&&viewKey()!==S.selView)selEnd();
   if(nd)E.innerHTML=`<div class="dupbar"><span>${ICON.trash}<b>${nd} ${nd===1?'doppione':'doppioni'}</b> nella libreria</span><button class="btn" data-act="dedupe">Rimuovi</button></div>`;
   else if(!mine.length&&S.tab==='songs')E.innerHTML=`<p class="sub" style="margin:10px 0 0">Brani di esempio. Aggiungi i tuoi da <button class="acc" data-act="goFolders" style="font-size:13px;font-weight:600">Cartelle</button> o con il tasto +.</p>`;
   if(S.tab==='playlists'){
-    L.innerHTML='';L.hidden=true;FH.hidden=true;$('songTools').hidden=true;G.hidden=false;const ps=plList();
+    L.hidden=true;FH.hidden=true;$('songTools').hidden=true;G.hidden=false;const ps=plList();
     $('count').textContent=ps.length?`${ps.length} playlist`:'';
     G.innerHTML=`<button class="card add" data-act="newpl"><div class="art"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="t">Nuova playlist</div><div class="s">Solo tua</div></div></button>`+ps.map(q=>{const n=q.ids.filter(i=>S.byId.has(i)).length;return`<button class="card" data-pl="${esc(q.id)}"><div class="art" data-plart="${esc(q.id)}"></div><div><div class="t">${esc(q.name)}</div><div class="s">${n} ${n===1?'brano':'brani'}</div></div></button>`}).join('');
-    G.classList.toggle('anim',animate);if(animate)[...G.children].slice(0,18).forEach((c,i)=>c.style.animationDelay=(i*35)+'ms');
+    if(animate)enter([...G.children]);
     G.querySelectorAll('[data-plart]').forEach(el=>{const t=plTracks(el.dataset.plart)[0];paintArt(el,t,(plGet()[el.dataset.plart]||{}).name)});return}
   if(S.tab==='folders'){
-    L.innerHTML='';L.hidden=true;FH.hidden=true;$('songTools').hidden=true;G.hidden=false;const fs=folders();
+    L.hidden=true;FH.hidden=true;$('songTools').hidden=true;G.hidden=false;const fs=folders();
     $('count').textContent=fs.length?`${fs.length} ${fs.length===1?'cartella':'cartelle'}`:'';
     G.innerHTML=`<button class="card add" data-act="add"><div class="art"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="t">Aggiungi</div><div class="s">Cartella o brani</div></div></button>`+fs.map(o=>`<button class="card" data-folder="${esc(o.f)}"><div class="art" data-fart="${esc(o.f)}"></div><div><div class="t">${esc(lastSeg(o.f))}</div><div class="s">${o.ts.length} ${o.ts.length===1?'brano':'brani'}</div></div></button>`).join('');
-    G.classList.toggle('anim',animate);if(animate)[...G.children].slice(0,18).forEach((c,i)=>c.style.animationDelay=(i*35)+'ms');
+    if(animate)enter([...G.children]);
     G.querySelectorAll('[data-fart]').forEach(el=>paintFolderArt(el,el.dataset.fart));paintSel();return}
   G.hidden=true;L.hidden=false;$('songTools').hidden=false;
   const v=visibleTracks();S.visible=v.map(t=>t.id);
@@ -903,16 +919,25 @@ function render(){if(S.sel&&viewKey()!==S.selView)selEnd();
     paintFolderArt($('fArt'),S.folder)}else FH.hidden=true;
   $('count').textContent=v.length?`${v.length} ${v.length===1?'brano':'brani'}`:'';
   $('playAll').disabled=$('shufAll').disabled=!v.length;
-  const listHTML=v.length?v.map(rowHTML).join(''):`<li class="none">${S.query?'Nessun brano corrisponde alla ricerca.':S.tab==='favs'?'Nessun preferito: tocca il cuore su un brano per aggiungerlo qui.':inPl?'Playlist vuota: aggiungi brani dal menu ··· di un brano, "Aggiungi a playlist".':'Nessun brano.'}</li>`;
   if(dbxOn()&&!native)setTimeout(()=>warmLinks(S.visible.slice(0,25)),400);
-  /* gli aggiornamenti da Dropbox arrivano spesso e di solito non cambiano nulla: la lista resta dov'è */
-  const listSig=listHTML+'|'+SET.coverStyle+darkNow()+v.reduce((n,t)=>n+(coverOf(t)||'').length,0);if(!animate&&listSig===L.dataSig&&L.children.length){paintSel();return}L.dataSig=listSig;L.innerHTML=listHTML;
-  L.classList.toggle('anim',animate);if(animate)[...L.children].slice(0,18).forEach((r,i)=>r.style.animationDelay=(i*22)+'ms');
-  L.querySelectorAll('[data-art]').forEach(el=>{const t=S.byId.get(el.dataset.art);paintArt(el,t);if(t.id===S.curId)el.insertAdjacentHTML('beforeend','<div class="bars"><i></i><i></i><i></i></div>')});paintSel()}
+  if(L.classList.contains('sorting'))return;/* si sta trascinando un brano: la lista si aggiorna quando lo lascia */
+  if(!v.length){L.innerHTML=`<li class="none">${S.query?'Nessun brano corrisponde alla ricerca.':S.tab==='favs'?'Nessun preferito: tocca il cuore su un brano per aggiungerlo qui.':inPl?'Playlist vuota: aggiungi brani dal menu ··· di un brano, "Aggiungi a playlist".':'Nessun brano.'}</li>`;paintSel();return}
+  /* le righe già a schermo e uguali restano dove sono: se ne creano o spostano solo quelle cambiate */
+  const have=new Map();for(const e of L.children)if(e._h)have.set(e.dataset.id,e);
+  const make=[],rows=v.map(t=>{const h=rowHTML(t),e=have.get(t.id);if(e&&e._h===h)return e;make.push(h);return null});
+  if(make.length){const box=document.createElement('template');box.innerHTML=make.join('');const nu=[...box.content.children];let k=0;for(let i=0;i<rows.length;i++)if(!rows[i]){rows[i]=nu[k];nu[k]._h=make[k];k++}}
+  const keep=new Set(rows);for(const e of[...L.children])if(!keep.has(e))e.remove();
+  let at=L.firstChild;for(const e of rows){if(e===at)at=at.nextSibling;else L.insertBefore(e,at)}
+  rows.forEach(rowState);if(animate)enter(rows);paintSel()}
+/* entrata morbida: solo gli elementi che si vedono, non tutta la lista */
+function enter(els){els.slice(0,14).forEach((e,i)=>{e.classList.remove('in');e.style.animationDelay=i*22+'ms'});void document.body.offsetWidth;els.slice(0,14).forEach(e=>e.classList.add('in'))}
+document.addEventListener('animationend',e=>{if(e.animationName==='rowIn'&&e.target.classList.contains('in')){e.target.classList.remove('in');e.target.style.animationDelay=''}});
+/* riga del brano che suona: colore e barrette */
+function rowState(e){const on=e.dataset.id===S.curId;if(!S.sel&&e.classList.contains('sel')){e.classList.remove('sel');e.removeAttribute('aria-pressed')}
+  if(!on&&!e._on)return;e._on=on;e.classList.toggle('playing',on);e.classList.toggle('paused',on&&audio.paused);
+  const a=e.querySelector('[data-art]'),b=a&&a.querySelector('.bars');if(on&&a&&!b)a.insertAdjacentHTML('beforeend','<div class="bars"><i></i><i></i><i></i></div>');else if(!on&&b)b.remove()}
 
-function markPlaying(){const L=$('list');if(!L||!L.querySelector('.row')){render();return}
-  L.querySelectorAll('.row').forEach(r=>{const on=r.dataset.id===S.curId;r.classList.toggle('playing',on);r.classList.toggle('paused',audio.paused);
-    const a=r.querySelector('[data-art]');if(!a)return;const b=a.querySelector('.bars');if(on&&!b)a.insertAdjacentHTML('beforeend','<div class="bars"><i></i><i></i><i></i></div>');else if(!on&&b)b.remove()})}
+function markPlaying(){const q=$('list').querySelectorAll('.row');if(!q.length){render();return}q.forEach(rowState)}
 /* ================= riproduzione ================= */
 async function blobFor(t,opt){if(t.blob)return t.blob;
   if(isCloud(t)){const b=await idb.get('blobs',t.id);if(b)return b;if(opt&&opt.fetch){try{return await cloudBlob(t)}catch(e){return null}}return null}if(t.demo){t.blob=await synth(t);const w=await parseWav(t.blob);if(w)t.info={fmt:'WAV',bits:16,rate:w.rate,ch:w.ch,lossless:true};return t.blob}
@@ -1053,7 +1078,9 @@ let syncP=null;function syncPlay(){const p=audio.paused;if(p!==syncP){syncP=p;$(
   document.querySelectorAll('.row.playing').forEach(r=>r.classList.toggle('paused',p));
   try{navigator.mediaSession.playbackState=p?'paused':'playing'}catch(e){}savePos()}
 /* con la schermata di ascolto chiusa si vede solo la barra del mini player, che si muove di pochi pixel al secondo: niente ridisegno a ogni fotogramma, così le animazioni restano libere */
-let rafId=0,loopAt=0;function loop(t){cancelAnimationFrame(rafId);if(!t||t-loopAt>=250||$('np').classList.contains('open')){loopAt=t||0;progress();abCheck()}rafId=audio.paused?0:requestAnimationFrame(loop)}
+let rafId=0,loopT=0;function loop(){cancelAnimationFrame(rafId);clearTimeout(loopT);progress();abCheck();if(audio.paused||document.hidden)return;
+  if($('np').classList.contains('open'))rafId=requestAnimationFrame(loop);else loopT=setTimeout(loop,250)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!audio.paused)loop()});
 function abCheck(){if(S.A!=null&&S.B!=null&&audio.currentTime>=S.B){audio.currentTime=S.A}}
 
 /* ================= schermata di ascolto ================= */
@@ -1075,14 +1102,13 @@ function progress(){const t=S.byId.get(S.curId),sil=audio.src===jamSilentUrl;con
   const sc=fmt(c),sr='-'+fmt(Math.max(0,d-c));
   if(sc!==pgC){pgC=sc;$('cur').textContent=sc;$('wave').setAttribute('aria-valuetext',`${sc} di ${fmt(d)}`)}
   if(sr!==pgR){pgR=sr;$('rem').textContent=sr}
-  $('miniProg').style.transform=`scaleX(${f.toFixed(5)})`;
-  if($('np').classList.contains('open'))drawWave(f);
+  if($('np').classList.contains('open'))drawWave(f);else $('miniProg').style.transform=`scaleX(${f.toFixed(5)})`;
   const now=performance.now();if(d&&scrub==null&&now-pgPS>1000&&audio.src){pgPS=now;try{if(navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState({duration:d,position:Math.min(audio.currentTime||0,d),playbackRate:audio.playbackRate||1})}catch(e){}}}
 function drawWave(frac){const t=S.byId.get(S.curId);if(!t)return;const d=(audio.src!==jamSilentUrl&&audio.duration)||t.duration||0;
   if(frac==null)frac=d?(audio.src&&audio.src!==jamSilentUrl?smoothTime():lastPos||0)/d:0;frac=Math.min(1,Math.max(0,frac));$('pfill').style.transform=`scaleX(${frac.toFixed(5)})`;
   const ab=$('pab');if(S.A!=null&&d){const a=S.A/d,b=(S.B!=null?S.B/d:frac);ab.hidden=false;ab.style.left=a*100+'%';ab.style.width=Math.max(.5,(b-a)*100)+'%'}else ab.hidden=true}
 function updateNow(){const t=S.byId.get(S.curId);if(!t)return;
-  paintArt($('miniArt'),t);paintArt($('bigArt'),t);const c=coverOf(t);$('npBg').style.background=c?`url("${c}") center/cover`:gradient(t.name);
+  paintArt($('miniArt'),t);paintArt($('bigArt'),t);
   $('miniT').textContent=$('npT').textContent=t.name;$('miniS').textContent=$('npS').textContent=lastSeg(t.folder);
   $('npFrom').textContent=jam?jamLabel():S.ctxLabel?'Da: '+S.ctxLabel:'In riproduzione';
   $('npFav').innerHTML=ICON.heart(24,t.fav);$('npFav').setAttribute('aria-pressed',String(!!t.fav));
@@ -1113,8 +1139,8 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
    .forEach(([k,fn])=>{try{navigator.mediaSession.setActionHandler(k,fn)}catch(e){}})}catch(e){}}
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
-function openNp(){sysHud(false);$('np').classList.add('open');$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave())}
-function closeNp(){sysHud(true);$('np').classList.remove('open');$('np').setAttribute('aria-hidden','true')}
+function openNp(){sysHud(false);$('np').classList.add('open');$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
+function closeNp(){sysHud(true);$('np').classList.remove('open');$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1254,12 +1280,12 @@ function savePos(){if(!S.curId)return;const t=S.byId.get(S.curId);if(!t||t.demo)
 
 /* ================= fogli dal basso ================= */
 let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
-function openSheet(html,mount){sheetGen++;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;
-  requestAnimationFrame(()=>{sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
+function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;
+  requestAnimationFrame(()=>{if(g!==sheetGen)return;sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
   const f=$('sheetIn').querySelector('input.field');if(f)setTimeout(()=>f.focus(),250)}
 function parkInputs(){['fileIn','dirIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
 function mountPickers(el){el.querySelectorAll('label[for]').forEach(l=>{const i=$(l.getAttribute('for'));if(!i)return;l.classList.add('pick');i.className='';l.appendChild(i)})}
-function closeSheet(){sheetGen++;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(!sh.classList.contains('show')){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},300);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
+function closeSheet(){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},300);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
 $('scrim').onclick=closeSheet;
 /* trascina il foglio verso il basso per chiuderlo: segue il dito senza far scorrere la pagina dietro,
    si chiude anche con un colpo veloce e torna su con una molla se lo lasci a metà */
@@ -1370,6 +1396,7 @@ async function settingsSheet(){
   const nDup=dupeCount();
   openSheet(`<h2 class="sh-title">Impostazioni</h2>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${ICON.trash}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup?nDup:'nessuno'}</span></button></div>
+    <div class="opts"><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
     <div class="sec">Dropbox</div>
     ${dbxSettingsHTML()}
     <div class="sec">Google Drive</div>
@@ -1397,7 +1424,7 @@ async function settingsSheet(){
   el=>{el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SET.accent=b.dataset.acc;saveSet();applySettings();el.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
     const p=el.querySelector('#persist');if(p)p.onclick=async()=>{let ok=false;try{ok=await navigator.storage.persist()}catch(e){}toast(ok?'Brani protetti':'Il browser non lo permette qui: aggiungi il player alla schermata Home');if(ok)settingsSheet()};
-    dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};
+    el.querySelector('#setTrash').onclick=()=>{closeSheet();setTimeout(trashSheet,320)};dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};
     const gst=el.querySelector('#gdStatus');if(gst){const t=S.tracks.find(x=>x.src==='gd');const t0=Date.now();
       (t?fetch(gdUrl(t),{headers:{Range:'bytes=0-1'}}).then(r=>{if(!r.ok&&r.status!==206)throw 0}):Promise.reject()).then(()=>{gst.textContent=`Drive risponde (${Date.now()-t0} ms): i brani si preparano normalmente.`},()=>{gst.textContent=t&&t.gdLink?'Drive al momento non risponde: riprova tra poco.':t?'Drive al momento non risponde da questa rete (blocco temporaneo di Google). Con i dati mobili dovrebbe funzionare; il blocco passa da solo.':''})}
     el.querySelectorAll('#cacheSeg button').forEach(b=>b.onclick=async()=>{SET.cacheMB=+b.dataset.mb;saveSet();el.querySelectorAll('#cacheSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));await cacheTrim();if(SET.cacheMB)preloadNext()});
@@ -1555,12 +1582,12 @@ function plMenu(pid){const q=plGet()[pid];if(!q)return;const ts=plTracks(pid);sh
 (()=>{const L=$('list');let d=null;
   L.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-grip]');if(!g||S.tab!=='playlist')return;const r=g.closest('.row');if(!r)return;e.preventDefault();
     const rows=[...L.querySelectorAll('.row')];d={r,rows,i:rows.indexOf(r),to:rows.indexOf(r),y:e.clientY,h:r.offsetHeight||64};try{g.setPointerCapture(e.pointerId)}catch(x){}
-    L.classList.remove('anim');r.classList.add('lift');L.classList.add('sorting');try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}});
+    rows.forEach(x=>x.classList.remove('in'));r.classList.add('lift');L.classList.add('sorting');try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}});
   L.addEventListener('pointermove',e=>{if(!d)return;const dy=e.clientY-d.y;d.r.style.transform=`translateY(${dy}px)`;
     const to=Math.max(0,Math.min(d.rows.length-1,d.i+Math.round(dy/d.h)));if(to===d.to)return;d.to=to;
     d.rows.forEach((x,k)=>{if(x===d.r)return;x.style.transform=k>d.i&&k<=to?`translateY(${-d.h}px)`:k<d.i&&k>=to?`translateY(${d.h}px)`:''})});
   const end=()=>{if(!d)return;const s0=d;d=null;L.classList.remove('sorting');s0.rows.forEach(x=>{x.style.transform='';x.classList.remove('lift')});
-    if(s0.to===s0.i)return;const o=plGet(),q=o[S.pl];if(!q)return;const vis=[...S.visible];const[m]=vis.splice(s0.i,1);vis.splice(s0.to,0,m);
+    if(s0.to===s0.i){render();return}const o=plGet(),q=o[S.pl];if(!q)return;const vis=[...S.visible];const[m]=vis.splice(s0.i,1);vis.splice(s0.to,0,m);
     const set=new Set(vis);q.ids=[...vis,...(q.ids||[]).filter(i=>!set.has(i))];q.at=Date.now();plSave(o);render()};
   L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end)})();
 
@@ -1578,8 +1605,8 @@ const selTracks=()=>selF()?selKeys().flatMap(f=>folderSort(lib().filter(t=>t.fol
 function selAdd(id){if(!S.sel){S.selView=viewKey();if(!selHas(id))return;S.sel=new Set();document.body.classList.add('selecting')}else if(!selHas(id))return;S.sel.add(id);selLast=id;paintSel()}
 function selToggle(id){if(S.sel&&S.sel.has(id)){S.sel.delete(id);selLast=id;if(!S.sel.size)selEnd();else paintSel()}else selAdd(id)}
 function selRange(id){const v=S.sel?selShown():[],a=v.indexOf(selLast),b=v.indexOf(id);if(a<0||b<0){selAdd(id);return}for(let i=Math.min(a,b);i<=Math.max(a,b);i++)S.sel.add(v[i]);selLast=id;paintSel()}
-const selEls=()=>document.querySelectorAll('#list .row,#grid .card[data-folder]');
-function selEnd(){if(!S.sel)return;S.sel=null;document.body.classList.remove('selecting');selEls().forEach(r=>{r.classList.remove('sel');r.removeAttribute('aria-pressed')})}
+const selEls=()=>document.querySelectorAll('#list:not([hidden]) .row,#grid:not([hidden]) .card[data-folder]');
+function selEnd(){if(!S.sel)return;S.sel=null;document.body.classList.remove('selecting');document.querySelectorAll('.row.sel,.card.sel,[aria-pressed].row,[aria-pressed].card').forEach(r=>{r.classList.remove('sel');r.removeAttribute('aria-pressed')})}
 function paintSel(){if(!S.sel)return;for(const i of S.sel)if(!selHas(i))S.sel.delete(i);if(!S.sel.size){selEnd();return}
   selEls().forEach(r=>{const on=S.sel.has(r.dataset.id||r.dataset.folder);r.classList.toggle('sel',on);r.setAttribute('aria-pressed',String(on))});
   const ts=selTracks(),n=ts.length,cl=ts.filter(isCloud);$('selN').textContent=selF()?nCart(S.sel.size)+' · '+nBr(n):n===1?'1 selezionato':n+' selezionati';
@@ -1626,40 +1653,58 @@ function trashAdd(ts,dup){const h=new Set(hiddenIds());ts=ts.filter(t=>isCloud(t
   for(const t of ts)o[t.id]={n:t.name,f:t.folder,src:t.src,dbxId:t.dbxId,acct:t.acct,hash:t.hash,ha:Date.now(),...(dup?{dup:1}:{at:Date.now()})};trashSet(o);syncDirty()}
 function trashRestore(ids){const x=new Set(ids),hx=hxGet(),now=Date.now();ids.forEach(i=>hx[i]=now);ls.set('sp-hx',JSON.stringify(hx));ls.set('sp-hidden',JSON.stringify(hiddenIds().filter(i=>!x.has(i))));trashSet(trashGet());syncDirty()}
 let purging=false;
-async function trashPurge(only){const days=+SET.trashDays||0;if(purging||(!days&&!only)||navigator.onLine===false)return 0;purging=true;let n=0;
-  try{const o=trashGet(),now=Date.now();
-    for(const id of(only||Object.keys(o))){const x=o[id]||{},isDbx=x.src?x.src==='dbx':String(id).startsWith('dbx:'),fid=x.dbxId||(isDbx?String(id).slice(4):'');
-      if(!isDbx||!fid)continue;if(!only&&(x.dup||!x.at||now-x.at<days*864e5))continue;
-      const ac=acctById(x.acct)||accts.find(a=>a.refresh);if(!ac||!ac.refresh)continue;
-      try{const m=await dbxApi(ac,'files/get_metadata',{path:fid});
-        if(x.hash&&m.content_hash&&m.content_hash!==x.hash){trashRestore([id]);continue}/* riesportato dopo l'eliminazione: è un brano nuovo, torna in libreria */
-        await dbxApi(ac,'files/delete_v2',{path:fid});trashRestore([id]);n++}
-      catch(e){const b=String(e.body||e.message||'');if(/not_found/.test(b)){trashRestore([id]);continue}
-        if(noWrite(e)){toast('Per cancellare da Dropbox serve un permesso in più',3500);setTimeout(dbxScopeSheet,600)}
-        else if(/no_write_permission|disallowed/.test(b)||e.status===403)toast('Questa cartella Dropbox è in sola lettura: non posso cancellare i file',4500);break}}}
-  finally{purging=false}return n}
+const inDbx=(id,x)=>x.src?x.src==='dbx':String(id).startsWith('dbx:');
+/* elimina il file vero, uno per volta. Esito: ok, back (riesportato dopo l'eliminazione: è un brano nuovo e torna in libreria),
+   perm (serve un permesso), ro (sola lettura), off (servizio non collegato), net */
+async function killDbx(id,x){const fid=x.dbxId||String(id).slice(4),ac=acctById(x.acct)||accts.find(a=>a.refresh);if(!ac||!ac.refresh)return'off';
+  try{const m=await dbxApi(ac,'files/get_metadata',{path:fid});if(x.hash&&m.content_hash&&m.content_hash!==x.hash)return'back';
+    await dbxApi(ac,'files/delete_v2',{path:fid});return'ok'}
+  catch(e){const b=String(e.body||e.message||'');if(/not_found/.test(b))return'ok';if(noWrite(e))return'perm';return/no_write_permission|disallowed/.test(b)||e.status===403?'ro':'net'}}
+async function killGd(id,x){if(!gdPriv()||!gdKey())return'off';
+  try{const r=await gdPost('/del?id='+encodeURIComponent(String(id).slice(3))+(x.hash?'&hash='+encodeURIComponent(x.hash):''));
+    if(r.changed)return'back';if(r.ok)return'ok';return r.status===403||r.status===409?'perm':r.status===401?'off':r.status===422?'ro':'net'}catch(e){return'net'}}
+/* senza elenco: pulizia automatica dei brani eliminati da più di N giorni (solo Dropbox, mai i doppioni).
+   Con un elenco: elimina proprio quelli, da Dropbox e da Google Drive */
+async function trashPurge(only,onProg){const days=+SET.trashDays||0,res={n:0,back:0,kept:0,dbx:'',gd:'',busy:purging};if(purging||(!days&&!only)||navigator.onLine===false){if(!purging&&only)res.dbx=res.gd='net';return only?res:0}purging=true;
+  try{const o=trashGet(),now=Date.now(),ids=only||Object.keys(o);let i=0;
+    for(const id of ids){const x=o[id]||{},d=inDbx(id,x),k=d?'dbx':'gd';if(onProg)onProg(i++,ids.length,x.n||(hidSeen[id]||{}).n||'');
+      if(!only&&(!d||x.dup||!x.at||now-x.at<days*864e5))continue;if(res[k]&&res[k]!=='ro')continue;/* il servizio non risponde: non insisto su ogni file */
+      /* doppione di una cartella condivisa vista da due account: è lo stesso identico file del brano in libreria, non va toccato */
+      if(d&&x.dup&&S.tracks.some(t=>t.src==='dbx'&&t.acct!==x.acct&&t.hash&&t.hash===x.hash)){res.kept++;continue}
+      const e=d?await killDbx(id,x):await killGd(id,x);
+      if(e==='ok'||e==='back'){trashRestore([id]);if(e==='ok')res.n++;else res.back++}else res[k]=e}}
+  finally{purging=false}
+  if(!only){if(res.dbx==='perm'){toast('Per cancellare da Dropbox serve un permesso in più',3500);setTimeout(dbxScopeSheet,600)}else if(res.dbx==='ro')toast('Questa cartella Dropbox è in sola lettura: non posso cancellare i file',4500);return res.n}
+  return res}
+function purgeSay(q){const why=(k,n)=>({perm:`serve un permesso in più per ${n}`,ro:`alcuni file su ${n} non si possono eliminare (sola lettura)`,off:`${n} non è collegato`,net:`${n} non risponde: riprova tra poco`})[k];
+  const bad=[q.dbx&&why(q.dbx,'Dropbox'),q.gd&&why(q.gd,'Google Drive')].filter(Boolean),ok=q.n?(q.n===1?'1 brano eliminato definitivamente':`${q.n} brani eliminati definitivamente`):'';
+  if(q.busy)toast('Sto già eliminando, aspetta un attimo');else toast([ok,q.back?(q.back===1?'1 riesportato: torna in libreria':`${q.back} riesportati: tornano in libreria`):'',q.kept?(q.kept===1?'1 doppione resta nascosto: è lo stesso file di un brano in libreria':`${q.kept} doppioni restano nascosti: sono gli stessi file di brani in libreria`):'',...bad].filter(Boolean).join(' · ')||'Niente da eliminare',bad.length?5000:3200);
+  if(q.gd==='perm')setTimeout(gdWriteSheet,700);else if(q.dbx==='perm')setTimeout(dbxScopeSheet,700)}
+async function purgeAll(rows){const P=$('prog');closeSheet();P.hidden=false;$('progBar').style.width='0%';
+  const q=await trashPurge(rows.map(r=>r.id),(i,n,t)=>{P.hidden=false;$('progT').textContent=`Elimino ${i+1} di ${n}${t?': '+t:''}`;$('progBar').style.width=(i/n*100)+'%'});
+  P.hidden=true;purgeSay(q);if(q.back){if(SET.dbxFolders.length)dbxSync(false);if(SET.gdRoot)gdSync(false)}return q}
 function trashSheet(){const o=trashGet(),days=+SET.trashDays||0,now=Date.now();
   const rows=hiddenIds().map(id=>{const x=o[id]||hidSeen[id]||{};return{id,n:x.n||'Brano',f:x.f||'',at:x.at||0,dup:!!x.dup,src:x.src||(String(id).startsWith('gd:')?'gd':'dbx')}}).sort((a,b)=>b.at-a.at||a.n.localeCompare(b.n,'it'));
   const sub=r=>{const q=[r.f?lastSeg(r.f):null];
     if(r.at){const d=Math.floor((now-r.at)/864e5);q.push(d<1?'eliminato oggi':d===1?'eliminato ieri':`eliminato ${d} giorni fa`);
       if(days&&r.src==='dbx'){const left=Math.ceil((r.at+days*864e5-now)/864e5);q.push(left<=0?'si cancella al prossimo aggiornamento':left===1?'si cancella domani':`si cancella tra ${left} giorni`)}}
     else q.push(r.dup?'doppione nascosto':'nascosto');return q.filter(Boolean).join(' · ')};
-  const real=rows.filter(r=>r.at&&r.src==='dbx');
+  const nD=rows.filter(r=>r.src==='dbx').length,nG=rows.length-nD,nU=rows.filter(r=>r.dup).length,from=[nD&&'Dropbox',nG&&'Google Drive'].filter(Boolean).join(' e ');
   openSheet(`<h2 class="sh-title">Eliminati</h2>
-    ${rows.length?`<div class="opts">${rows.map((r,i)=>`<div class="opt"><span class="lbl">${esc(r.n)}<span class="s" style="display:block;margin-top:2px;white-space:normal">${esc(sub(r))}</span></span><button class="acc" data-res="${i}" style="font-size:15px">Ripristina</button>${r.src==='dbx'?`<button class="ib" data-del="${i}" aria-label="Cancella ${esc(r.n)} da Dropbox" style="width:36px;height:36px;color:var(--danger);flex:none">${ICON.trash}</button>`:''}</div>`).join('')}</div>
-    <div class="opts"><button class="opt" id="trAll">${ICON.undo}<span class="lbl">Ripristina tutti</span><span class="hint">${rows.length}</span></button>${real.length?`<button class="opt danger" id="trNow">${ICON.trash}<span class="lbl">Cancella subito da Dropbox</span><span class="hint">${real.length}</span></button>`:''}</div>`:'<p class="note">Nessun brano eliminato.</p>'}
+    ${rows.length?`<div class="opts"><button class="opt" id="trAll">${ICON.undo}<span class="lbl">Ripristina tutti</span><span class="hint">${rows.length}</span></button><button class="opt danger" id="trNow">${ICON.trash}<span class="lbl">Elimina tutti definitivamente</span><span class="hint">${rows.length}</span></button></div>
+    <div class="opts">${rows.map((r,i)=>`<div class="opt"><span class="lbl">${esc(r.n)}<span class="s" style="display:block;margin-top:2px;white-space:normal">${esc(sub(r))}</span></span><button class="acc" data-res="${i}" style="font-size:15px">Ripristina</button><button class="ib" data-del="${i}" aria-label="Elimina ${esc(r.n)} definitivamente" style="width:36px;height:36px;color:var(--danger);flex:none">${ICON.trash}</button></div>`).join('')}</div>`:'<p class="note">Nessun brano eliminato.</p>'}
     <div class="sec">Cancella da Dropbox dopo</div>
     <div class="segs" id="trSeg">${TRASH_OPTS.map(([v,l])=>`<button data-d="${v}" aria-pressed="${days===v}">${l}</button>`).join('')}</div>
-    <p class="note">Un brano eliminato sparisce dal player ma il file resta su Dropbox, e da qui puoi ripristinarlo. Se scegli un periodo, passato quel tempo il file viene cancellato davvero dalla cartella Dropbox: sparisce anche per chi la condivide. Dropbox lo tiene comunque nel suo cestino per altri 30 giorni. Con "Mai" i file non vengono mai toccati. I doppioni nascosti non vengono mai cancellati.</p>`,
-  el=>{const back=()=>{if(SET.dbxFolders.length)dbxSync(false);if(SET.gdRoot)gdSync(false)};
+    <p class="note">Un brano eliminato sparisce dal player ma il file resta su Dropbox o Google Drive, e da qui puoi ripristinarlo o eliminarlo davvero. I file eliminati restano ancora 30 giorni nel cestino di Dropbox o di Google Drive. Se scegli un periodo, passato quel tempo il file viene cancellato davvero dalla cartella Dropbox: sparisce anche per chi la condivide. Con "Mai" non si cancella nulla da solo. La cancellazione automatica non tocca Google Drive né i doppioni nascosti.</p>`,
+  el=>{const gen=sheetGen,back=()=>{if(SET.dbxFolders.length)dbxSync(false);if(SET.gdRoot)gdSync(false)};
     el.querySelectorAll('[data-res]').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.res];trashRestore([r.id]);toast('Ripristinato: '+r.n,2000);back();trashSheet()});
     el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const r=rows[+b.dataset.del],row=b.closest('.opt');
-      if(!b.dataset.armed){b.dataset.armed='1';row.querySelector('.s').textContent='Tocca di nuovo il cestino: sparisce da Dropbox per tutti';row.querySelector('.s').style.color='var(--danger)';return}
-      b.disabled=true;const n=await trashPurge([r.id]);const still=hiddenIds().includes(r.id);
-      toast(n?'"'+r.n+'" cancellato da Dropbox':still?'Non sono riuscito a cancellarlo: riprova tra poco':'"'+r.n+'" è stato riesportato: torna in libreria',3200);if(!still)back();if(!$('sheet').hidden)trashSheet()});
+      if(!b.dataset.armed){b.dataset.armed='1';row.querySelector('.s').textContent=r.src==='dbx'?'Tocca di nuovo il cestino: sparisce da Dropbox per tutti':'Tocca di nuovo il cestino: sparisce da Google Drive';row.querySelector('.s').style.color='var(--danger)';return}
+      b.disabled=true;const q=await trashPurge([r.id]);purgeSay(q);if(q.back)back();if(sheetGen===gen)trashSheet()});
     const all=el.querySelector('#trAll');if(all)all.onclick=()=>{trashRestore(rows.map(r=>r.id));closeSheet();toast(rows.length===1?'1 brano ripristinato':`${rows.length} brani ripristinati`);back()};
-    const nw=el.querySelector('#trNow');if(nw)nw.onclick=async()=>{if(!nw.dataset.armed){nw.dataset.armed='1';nw.querySelector('.lbl').textContent='Tocca di nuovo: spariscono da Dropbox per tutti';return}
-      nw.disabled=true;const n=await trashPurge(real.map(r=>r.id));toast(n?(n===1?'1 brano cancellato da Dropbox':`${n} brani cancellati da Dropbox`):'Non sono riuscito a cancellare: riprova tra poco',3200);if(!$('sheet').hidden)trashSheet()};
+    const nw=el.querySelector('#trNow');if(nw)nw.onclick=()=>{closeSheet();setTimeout(()=>sheetOptions(rows.length===1?'Eliminare 1 brano?':`Eliminare ${rows.length} brani?`,[
+      {icon:ICON.trash,label:`Elimina da ${from}`,hint:String(rows.length),danger:true,fn:()=>purgeAll(rows)},{icon:ICON.undo,label:'Annulla',fn:()=>setTimeout(trashSheet,320)}],
+      `I file vengono eliminati davvero${nD&&nG?`: ${nD} da Dropbox e ${nG} da Google Drive`:` da ${from}`}.${nD?' Quelli su Dropbox spariscono anche per chi condivide la cartella.':''}${nU?` Nel conto ${nU===1?'c\'è 1 doppione nascosto':'ci sono '+nU+' doppioni nascosti'}: l'altra copia, se c'è, resta.`:''} Per 30 giorni puoi ancora recuperarli dal cestino di ${from}.`),320)};
     el.querySelectorAll('#trSeg button').forEach(b=>b.onclick=()=>{SET.trashDays=+b.dataset.d;saveSet();trashSheet()})})}
 
 /* ================= doppioni ================= */
@@ -1759,7 +1804,7 @@ function gdAsk(manual){if(gdAsked&&!manual)return;gdAsked=true;openSheet('<h2 cl
 /* salvare su Drive passando dal ponte: dal player (+) o dal menu Condividi dell'iPhone, con il Comando Rapido "Salva nel player".
    La chiave del comando serve solo a caricare: non dà accesso ai brani. */
 async function gdPost(path,init){const r=await fetch(GD_BRIDGE+path,{method:'POST',...init,headers:{Authorization:'Bearer '+gdKey(),...(init&&init.headers||{})}});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
-function gdWriteSheet(){openSheet(`<h2 class="sh-title">Serve un permesso in più</h2><p class="note">Per salvare brani su Drive bisogna rifare l'accesso a Google una volta e lasciare attive tutte le spunte. Il player potrà modificare solo i file che carica lui, non il resto del tuo Drive.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gwC">Dopo</button><button class="btn" id="gwS">Accedi con Google</button></div>`,
+function gdWriteSheet(){openSheet(`<h2 class="sh-title">Serve un permesso in più</h2><p class="note">Per salvare ed eliminare brani su Drive bisogna rifare l'accesso a Google una volta e lasciare attive tutte le spunte. Google scriverà che si possono modificare ed eliminare tutti i file del tuo Drive: non esiste un permesso più piccolo per farlo. Il player però tocca solo i brani della cartella Studio Player.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gwC">Dopo</button><button class="btn" id="gwS">Accedi con Google</button></div>`,
   el=>{el.querySelector('#gwS').onclick=gdLogin;el.querySelector('#gwC').onclick=closeSheet})}
 async function gdShareSheet(){openSheet('<h2 class="sh-title">Salva dal menu Condividi</h2><p class="note">Preparo la chiave…</p>');const gen=sheetGen;let k;try{k=await gdPost('/upkey')}catch(e){k={}}
   if(gen!==sheetGen)return;
@@ -1897,7 +1942,6 @@ function dbxSettingsHTML(){if(!DBX_KEY)return'<p class="note">Dropbox non è anc
     ${SET.dbxFolders.length?`<button class="opt" id="dbxNow"><span class="lbl">Aggiorna ora</span></button>`:''}
     ${!SYNC.off&&syncHome()?`<div class="opt"><span class="lbl">Sincronizzazione<span class="s" id="syncSt" style="display:block;margin-top:2px;white-space:normal">${esc(syncStatus())}</span></span><button class="acc" id="syncNow" style="font-size:15px">Sincronizza</button></div>`:''}
     ${SYNC.off?`<button class="opt" id="syncFix"><span class="lbl">Preferiti e playlist restano solo su questo dispositivo<span class="s" style="display:block;margin-top:2px;white-space:normal">${SYNC.off==='scope'?'Serve un permesso in più su Dropbox: tocca per vedere come':'La cartella Dropbox è in sola lettura o piena'}</span></span></button>`:''}
-    <button class="opt" id="dbxTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button>
     <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div></div>
     <p class="note">Puoi aggiungere più cartelle dallo stesso account e collegare altri account Dropbox: i brani finiscono tutti nella stessa libreria. Per un altro account Dropbox ti chiede di accedere di nuovo: entra con l'altro account.</p>`}
 async function dbxRemoveFolder(f){SET.dbxFolders=SET.dbxFolders.filter(x=>x!==f);saveSet();const k=fkey(f);
@@ -1914,7 +1958,6 @@ function dbxSettingsMount(el){const g=k=>el.querySelector(k);
   if(g('#dbxNow'))g('#dbxNow').onclick=()=>{closeSheet();dbxSync(true)};
   if(g('#syncNow'))g('#syncNow').onclick=async e=>{const b=e.currentTarget,st=g('#syncSt');b.disabled=true;st.textContent='Sincronizzo…';await syncCheck();SYNC.dirty=true;await syncPush();render();if(S.curId)updateNow();if(st.isConnected)st.textContent=syncStatus();b.disabled=false};
   if(g('#syncFix'))g('#syncFix').onclick=()=>{if(SYNC.off==='scope'){closeSheet();setTimeout(dbxScopeSheet,320)}};
-  if(g('#dbxTrash'))g('#dbxTrash').onclick=()=>{closeSheet();setTimeout(trashSheet,320)};
   if(g('#tgKeep'))g('#tgKeep').onclick=e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()};
   el.querySelectorAll('[data-off]').forEach(off=>off.onclick=async()=>{const ac=accts[+off.dataset.off];if(!ac)return;
     if(!off.dataset.armed){off.dataset.armed='1';off.querySelector('.lbl').textContent='Tocca di nuovo: i brani di questo account spariscono dal player';return}
@@ -2252,9 +2295,9 @@ $('seg').onclick=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;S
 $('navSet').onclick=settingsSheet;$('navAdd').onclick=addSheet;$('navBack').onclick=()=>$('back').click();
 (()=>{const nb=$('navbar');let on=false;const upd=()=>{const v=window.scrollY>70;if(v!==on){on=v;nb.classList.toggle('show',v);nb.setAttribute('aria-hidden',String(!v))}};
   window.addEventListener('scroll',upd,{passive:true});upd()})();
-(()=>{const m=$('mini');let lastY=window.scrollY,acc=0;
+(()=>{const m=$('mini');let lastY=window.scrollY,acc=0,small=false;const set=v=>{if(v!==small){small=v;m.classList.toggle('compact',v)}};
   window.addEventListener('scroll',()=>{const y=window.scrollY,d=y-lastY;lastY=y;if((d>0)!==(acc>0))acc=0;acc+=d;
-    if(y<80||acc<-24)m.classList.remove('compact');else if(acc>36&&window.innerHeight+y<document.documentElement.scrollHeight-4)m.classList.add('compact')},{passive:true})})();
+    if(y<80||acc<-24)set(false);else if(!small&&acc>36&&window.innerHeight+y<document.documentElement.scrollHeight-4)set(true)},{passive:true})})();
 $('back').onclick=goBack;
 $('folderMore').onclick=()=>{if(S.tab==='playlist')plMenu(S.pl);else folderMenu(S.folder)};
 $('grid').onclick=e=>{if(e.target.closest('[data-act]'))return;const q=e.target.closest('[data-pl]');if(q){openPl(q.dataset.pl);return}const c=e.target.closest('[data-folder]');if(!c)return;const f=c.dataset.folder;
@@ -2309,7 +2352,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224085903';
+const APP_VER='20261224093022';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2426,6 +2469,7 @@ function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document
   try{const r=JSON.parse(ls.get('sp-resume')||'null'),sp=ls.get('sp-pos')||'',si=sp.lastIndexOf('|');if(r&&sp.slice(0,si)===r.id)r.t=+sp.slice(si+1)||0;if(r&&S.byId.has(r.id)){S.ctx=(r.ctx||[]).filter(id=>S.byId.has(id));if(!S.ctx.length)S.ctx=[r.id];S.ctxBase=S.shuffle&&r.base?r.base.filter(id=>S.byId.has(id)):[...S.ctx];S.up=(r.up||[]).filter(id=>S.byId.has(id));const pi=S.ctx.indexOf(r.id);S.pos=pi>=0?pi:Math.max(0,Math.min(r.pos||0,S.ctx.length-1));S.ctxLabel=r.label||'';
     S.curId=r.id;lastPos=r.t||0;$('mini').hidden=false;updateNow();markPlaying();
     const t=S.byId.get(r.id),d=t.duration||0;progress()}}catch(e){}
+  setTimeout(()=>{if(SET.coverStyle!=='tinta')artPNG({name:''})},1800);
   if(native){audio.sync();sysHud(true)}
   /* ora Dropbox vince sui doppioni: i brani Dropbox nascosti come doppioni di Drive tornano visibili (una volta sola) */
   if(SET.uiV!==4){SET.uiV=4;if(!SET.coverStyle||SET.coverStyle==='classica')SET.coverStyle='grafite';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}

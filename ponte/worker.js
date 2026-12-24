@@ -1,10 +1,11 @@
 /* Ponte privato tra Studio Player e Google Drive (Cloudflare Workers).
    Variabili: CLIENT_ID, OWNER (email), ROOT (id cartella), PLAYER (indirizzo del player). Segreto: CLIENT_SECRET. KV: TOK.
    Accetta soltanto l'account OWNER e serve soltanto file elencati dentro la cartella ROOT.
-   Scrittura: solo caricare brani nuovi (/up). Con il permesso drive.file Google lascia toccare soltanto i file creati da qui. */
+   Scrittura: caricare brani nuovi (/up) e mettere nel cestino di Drive un brano (/del), solo se è un file audio dentro ROOT.
+   Google per eliminare file caricati a mano chiede il permesso "drive" intero: il limite alla cartella lo mette questo codice. */
 const GAPI = 'https://www.googleapis.com/drive/v3/';
-const WRITE = 'https://www.googleapis.com/auth/drive.file';
-const SCOPE = 'https://www.googleapis.com/auth/drive.readonly ' + WRITE;
+const FULL = 'https://www.googleapis.com/auth/drive', WRITE = [FULL, FULL + '.file'];
+const SCOPE = FULL;
 const MAXUP = 100e6, INBOX = 'Ricevuti';
 const FOLDER = 'application/vnd.google-apps.folder';
 const DAY = 86400;
@@ -85,7 +86,7 @@ async function callback(env, url, req) {
   else if (!(await env.TOK.get('refresh'))) return back('gderr=permesso');
   mem.at = { token: j.access_token, exp: now() + (j.expires_in || 3600) };
   await env.TOK.put('access', JSON.stringify(mem.at), { expirationTtl: 3600 });
-  await env.TOK.put('write', (j.scope || '').split(' ').includes(WRITE) ? '1' : '0');
+  await env.TOK.put('write', (j.scope || '').split(' ').some(x => WRITE.includes(x)) ? '1' : '0');
   const id = rnd(18);
   return back('gk=' + id + '.' + await sign(env, 'dev|' + id));
 }
@@ -165,9 +166,9 @@ async function inbox(env) {
   return f.trashed ? null : { id: f.id, name: f.name, parents: f.parents || [] };
 }
 /* scrittura su Google: un solo ritentativo, e solo se l'accesso è scaduto */
-async function gpost(env, url, body, headers = {}) {
+async function gpost(env, url, body, headers = {}, method = 'POST') {
   for (let i = 0; ; i++) {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', ...headers, Authorization: 'Bearer ' + await access(env, i > 0) }, body: JSON.stringify(body) });
+    const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json; charset=UTF-8', ...headers, Authorization: 'Bearer ' + await access(env, i > 0) }, body: JSON.stringify(body) });
     if (r.status !== 401 || i) return r;
   }
 }
@@ -236,12 +237,42 @@ async function up(env, url, req) {
   }
 }
 
+/* ---------- eliminazione: nel cestino di Drive, dove il file resta 30 giorni ---------- */
+async function inside(env, parents) {
+  const box = await env.TOK.get('inbox');
+  let p = (parents || [])[0];
+  for (let i = 0; p && i < 12; i++) {
+    if (p === env.ROOT || (box && p === box)) return true;
+    const r = await drive(env, `files/${p}?fields=parents`);
+    if (!r.ok) return false;
+    p = ((await r.json()).parents || [])[0];
+  }
+  return false;
+}
+async function del(env, url) {
+  const id = url.searchParams.get('id') || '', hash = url.searchParams.get('hash') || '';
+  if (!/^[\w-]{10,}$/.test(id)) return json(env, { error: 'id' }, 400);
+  const r = await drive(env, `files/${id}?fields=id,name,mimeType,md5Checksum,modifiedTime,trashed,parents`);
+  if (r.status === 404) return json(env, { ok: true, gone: true });
+  if (!r.ok) return json(env, { error: 'drive ' + r.status }, 502);
+  const f = await r.json(), ext = ((/\.([a-z0-9]+)$/i.exec(f.name) || [])[1] || '').toLowerCase();
+  if (f.trashed) return json(env, { ok: true, gone: true });
+  if (f.mimeType === FOLDER || !(isAud(ext) || (f.mimeType || '').startsWith('audio/')) || !(await inside(env, f.parents))) return json(env, { error: 'non è un brano della cartella' }, 422);
+  if (hash && hash !== (f.md5Checksum || f.modifiedTime)) return json(env, { changed: true });
+  const d = await gpost(env, GAPI + `files/${id}?fields=id`, { trashed: true }, {}, 'PATCH');
+  if (d.ok) return json(env, { ok: true });
+  const t = await d.text();
+  if (/SCOPE_INSUFFICIENT|insufficientPermissions|insufficient authentication scopes|appNotAuthorizedToFile/i.test(t)) return json(env, { error: 'permesso' }, 403);
+  return json(env, { error: 'drive ' + d.status }, 502);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env, { 'Access-Control-Allow-Methods': 'GET, HEAD, POST', 'Access-Control-Allow-Headers': 'Authorization, Range, Content-Type', 'Access-Control-Max-Age': '86400' }) });
       if (req.method === 'POST' && url.pathname === '/up') return await up(env, url, req);
+      if (req.method === 'POST' && url.pathname === '/del') return (await device(env, req)) ? await del(env, url) : json(env, { error: 'dispositivo' }, 401);
       if (req.method === 'POST' && url.pathname === '/upkey') return (await device(env, req)) ? await upKey(env, url) : json(env, { error: 'dispositivo' }, 401);
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(env, { error: 'metodo' }, 405);
       if (url.pathname === '/login') return await login(env, url);
