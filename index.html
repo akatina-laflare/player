@@ -1045,7 +1045,7 @@ function shuffled(ids,first){const a=ids.filter(i=>i!==first);for(let i=a.length
 /* il brano della lista a cui agganciarsi: quello che suona, o l'ultimo della lista se sta suonando la coda */
 const ctxCur=()=>S.ctx.includes(S.curId)?S.curId:S.ctx[S.pos];
 function startContext(ids,startId,label){if(!audio.src&&!native)jamUnlock();S.ctxBase=[...ids];S.ctx=S.shuffle?shuffled(ids,startId):[...ids];S.pos=Math.max(0,S.ctx.indexOf(startId));S.ctxLabel=label||'';load(S.ctx[S.pos],true)}
-let loadToken=0,artMoved=false;/* la copertina è già arrivata col dito: niente seconda animazione */
+let hushT=0,loadToken=0,artMoved=false;/* la copertina è già arrivata col dito: niente seconda animazione */
 /* App iPhone: quando il silenzio lascia il posto al brano iOS sospenderebbe la pagina se l'app è in background.
    Un secondo silenzio resta acceso finché il brano non suona davvero. Nel sito non serve. */
 const inApp=/iPhone/.test(navigator.userAgent)&&!/Safari/.test(navigator.userAgent);const keepAudio=new Audio();keepAudio.loop=true;let keepT=0;
@@ -1075,20 +1075,26 @@ if(native){audio.addEventListener('nativetrack',e=>nativeTrack(e.detail));audio.
 function keepOff(){clearTimeout(keepT);if(!keepAudio.paused)keepAudio.pause()}
 function keepOn(){if(!inApp||native)return;try{silentUrl();if(keepAudio.src!==jamSilentUrl)keepAudio.src=jamSilentUrl;const q=keepAudio.play();if(q&&q.catch)q.catch(()=>{});clearTimeout(keepT);keepT=setTimeout(keepOff,30000)}catch(e){}}
 audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)keepOff()});audio.addEventListener('error',keepOff);
-async function load(id,autoplay,at=0){if(jamHookLoad(id))return;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
+async function load(id,autoplay,at=0){if(jamHookLoad(id))return;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
   const mini=$('mini');if(mini.hidden){mini.hidden=false;mini.classList.remove('enter');void mini.offsetWidth;mini.classList.add('enter')}
   updateNow();markPlaying();if(changed&&!artMoved){const b=$('bigArt');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
   /* su iPhone l'app in background resta sveglia solo se suona: mentre preparo il brano faccio partire subito un silenzio,
      così si può bloccare lo schermo appena toccato il brano */
   if(nativeStart(t,autoplay,at))return;
-  if(autoplay&&audio.paused&&!jamIsGuest()){try{silentUrl();audio.loop=true;audio.src=jamSilentUrl;const q=audio.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
+  /* titolo e copertina nuovi subito su auto e schermata di blocco, senza aspettare che il brano sia partito */
+  setMedia(t);if(t.duration)try{navigator.mediaSession.setPositionState({duration:t.duration,position:Math.min(at,t.duration),playbackRate:1});pgPS=performance.now()}catch(e){}
+  const hush=()=>{try{silentUrl();audio.loop=true;audio.src=jamSilentUrl;const q=audio.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}};
+  if(autoplay&&audio.paused&&!jamIsGuest())hush();
+  /* se il brano nuovo si fa attendere, quello vecchio non continua a suonare sotto il titolo nuovo */
+  else if(autoplay&&changed&&!jamIsGuest())hushT=setTimeout(()=>{if(my===loadToken&&loadStop!==my&&!audio.paused)hush()},250);
   if(autoplay&&!jamIsGuest())keepOn();
-  const src=await srcFor(t);if(my!==loadToken)return;if(autoplay&&loadStop===my)autoplay=false;
+  const src=await srcFor(t);if(my!==loadToken)return;clearTimeout(hushT);if(autoplay&&loadStop===my)autoplay=false;
   if(src==='__fail'||!src){wantPlay=0;keepOff();audio.loop=false;audio.pause();audio.removeAttribute('src');audio.load();lastPos=0;syncPlay();if(!src)toast('Questo brano non è più salvato sul dispositivo: aggiungilo di nuovo');return}
   if(audio.src===src&&autoplay){try{audio.currentTime=at}catch(e){}audio.play().catch(()=>{});return}
   audio.loop=false;audio.src=src;audio.playbackRate=jamIsGuest()&&jam.st?jam.st.r||1:S.speed;setTimeout(preloadNext,400);if(S.curId===id)$('miniS').textContent=lastSeg(t.folder);if(at)audio.addEventListener('loadedmetadata',()=>{if(my===loadToken)try{audio.currentTime=at}catch(e){}},{once:true});
   if(autoplay){try{await audio.play()}catch(e){if(my===loadToken&&e&&e.name!=='AbortError'){wantPlay=0;syncPlay()}if(e&&e.name==='NotAllowedError'&&!jamIsGuest()&&my===loadToken)toast('Tocca ▶︎ per ascoltare',2200);if(e&&e.name!=='AbortError'&&e.name!=='NotAllowedError'){if(isCloud(t)&&!audio.src.startsWith('blob:'))cloudFallback(t);else playError(t)}}}
   if(isCloud(t)&&!audio.src.startsWith('blob:')){const id=t.id;setTimeout(()=>{if(S.curId===id&&!audio.src.startsWith('blob:')&&audio.readyState<2&&!audio.paused)cloudFallback(t)},9000)}
+  if(my!==loadToken)return;/* un brano già saltato non deve rimettere il suo titolo */
   setMedia(t);
   if(!t.duration&&t.src==='dbx'&&/^wav/.test(extOf(t.file))){try{const w=await parseWav(remoteBlob(t));if(w&&S.byId.has(t.id)&&!t.duration){t.duration=w.duration;saveTrack(t)}}catch(e){}}}
 function playError(t){const i=t.info||{};toast(i.float&&i.bits===64?'Questo WAV è a 64-bit float: riesportalo da Logic a 24-bit':`Non riesco a riprodurre "${t.name}". Prova a riesportarlo da Logic in WAV 24-bit o AAC`,4500)}
@@ -2458,7 +2464,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224103056';
+const APP_VER='20261224121957';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
