@@ -126,9 +126,9 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .row.in{animation:rowIn .32s cubic-bezier(.2,.8,.2,1) both}
 .card.in{animation:rowIn .36s cubic-bezier(.2,.8,.2,1) both}
 .pop{animation:pop .38s cubic-bezier(.3,1.6,.5,1)}
-.big.swap{animation:artIn .42s cubic-bezier(.2,.8,.2,1)}
-.mini.enter{animation:miniIn .35s cubic-bezier(.2,.8,.2,1)}
-.toast.show{animation:toastIn .25s ease-out}
+.big.swap{animation:artIn .52s cubic-bezier(.2,.8,.2,1)}
+.mini.enter{animation:miniIn .48s cubic-bezier(.2,.8,.2,1)}
+.toast.show{animation:toastIn .36s cubic-bezier(.2,.8,.2,1)}
 .ib,.pill,.chip,.card,.btn,.sw{transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s,opacity .2s}
 .ib:active,.pill:active,.chip:active,.btn:active{transform:scale(.94);transition-duration:.12s}
 .ctrl .play:active{transform:scale(.9)}
@@ -174,7 +174,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .swrip{position:fixed;overflow:hidden;pointer-events:none;z-index:59}
 .swrip i{position:absolute;top:50%;width:150%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.42),rgba(255,255,255,0) 68%);transform:translate(-50%,-50%) scale(0);animation:swRip .7s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes swRip{60%{opacity:1}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
-.big.spring{transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+.big.spring{transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .4s ease}
 html,body{touch-action:manipulation;overflow-x:hidden;max-width:100%}
 body{overflow-x:clip}
 .list,.wrap{overflow-x:clip}
@@ -306,7 +306,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .segs button[aria-pressed="true"]{background:var(--raised);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .field{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .toggle{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .2s}
-.toggle::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s var(--ios)}
 .toggle[aria-checked="true"]{background:var(--accent)}
 .toggle[aria-checked="true"]::after{transform:translateX(20px)}
 .q-now{color:var(--accent)}
@@ -349,10 +349,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .navbar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0;transform:none}
 .navbar::after,.selbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 /* i vetri costano: quelli che non si vedono sono spenti del tutto */
-.navbar{visibility:hidden;transition:opacity .2s ease,visibility 0s .2s}
+.navbar{visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
 .navbar.show{visibility:visible;transition-delay:0s}
 .toast,.swhint{visibility:hidden}
-.toast{transition:opacity .2s,visibility 0s .2s}.toast.show{visibility:visible;transition-delay:0s}
+.toast{transition:opacity .3s,visibility 0s .3s}.toast.show{visibility:visible;transition-delay:0s}
 .swhint.show,.swhint.out{visibility:visible}
 .mini,.selact,.sheet,.np{contain:layout style}
 .np.open,.np.drag,.sheet:not([hidden]){will-change:transform}
@@ -388,11 +388,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .mini .open:active .art{transform:scale(.94)}
 .mini .art{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
 /* mini player che si rimpicciolisce scorrendo giù e torna grande risalendo */
-.mini{transition:max-width .42s var(--ios),padding .42s var(--ios),transform .42s var(--ios)}
-.mini .art{transition:transform .42s var(--ios)}
-.mini .txt{transition:transform .42s var(--ios)}
+.mini{transition:max-width .52s var(--ios),padding .52s var(--ios),transform .52s var(--ios)}
+.mini .art{transition:transform .52s var(--ios)}
+.mini .txt{transition:transform .52s var(--ios)}
 .mini .s{transition:opacity .22s}
-#miniPrev,#miniNext{transition:width .42s var(--ios),opacity .2s;overflow:hidden}
+#miniPrev,#miniNext{transition:width .52s var(--ios),opacity .28s;overflow:hidden}
 .mini.compact{max-width:250px;padding:3px 4px}
 .mini.compact .art{transform:scale(.84)}
 .mini.compact .txt{transform:translateY(9px)}
@@ -400,10 +400,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .mini.compact #miniPrev,.mini.compact #miniNext{width:0;opacity:0;pointer-events:none;margin-inline:-3px}
 .mini.compact .open:active .art{transform:scale(.78)}
 /* stessa curva morbida di iOS per fogli, schermata di ascolto e ingressi; chiudere è un po' più svelto che aprire */
-.np{transition:transform .3s var(--ios),visibility 0s .3s;will-change:transform}
-.np.open{transition:transform .42s var(--ios),visibility 0s}
-.sheet{transition:transform .22s var(--ios)}.sheet.show{transition:transform .38s var(--ios)}
-.scrim{transition:opacity .22s ease}
+.np{transition:transform .46s var(--ios),visibility 0s .46s;will-change:transform}
+.np.open{transition:transform .52s var(--ios),visibility 0s}
+.sheet{transition:transform .34s var(--ios)}.sheet.show{transition:transform .48s var(--ios)}
+.scrim{transition:opacity .34s ease}
 .np.drag,.sheet.drag,.scrim.drag{transition:none}
 .np-in{overflow-x:hidden}
 /* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto, con lo scorrimento nativo */
@@ -426,12 +426,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .big{transition:transform .5s var(--ios)}
 /* sotto il dito e durante il cambio brano la copertina non deve avere transizioni sue: resterebbe indietro e poi tornerebbe */
 .big.still{transition:none!important}
-.row.in,.card.in{animation:rowIn .4s var(--ios) both}
+.row.in,.card.in{animation:rowIn .52s var(--ios) both}
 /* cambio scheda: il contenuto scivola appena, dal lato giusto, e la pillola scorre sotto il nome */
-.row.in.tb,.card.in.tb{animation:rowIn .24s var(--ios) both}
+.row.in.tb,.card.in.tb{animation:rowIn .4s var(--ios) both}
 .seg{position:relative}.seg button{position:relative}
-.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:13px;background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);transform:translateX(calc(var(--i,0)*100%));transition:transform .26s var(--ios)}
-.seg button[aria-selected="true"]{background:none;box-shadow:none}.seg button{transition:color .2s}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:13px;background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);transform:translateX(calc(var(--i,0)*100%));transition:transform .4s var(--ios)}
+.seg button[aria-selected="true"]{background:none;box-shadow:none}.seg button{transition:color .3s}
 /* barra "Installa": sospesa sopra il mini player */
 .instbar{position:fixed;left:10px;right:10px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:min(520px,calc(100% - 20px));margin-inline:auto;z-index:4;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:20px}
 .instbar img{width:40px;height:40px;border-radius:10px;flex:none}
@@ -1301,8 +1301,8 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
    .forEach(([k,fn])=>{try{navigator.mediaSession.setActionHandler(k,fn)}catch(e){}})}catch(e){}}
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
-function openNp(){sysHud(false);$('np').classList.add('open');clearTimeout(barT);barT=setTimeout(statusBar,440);$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){sysHud(true);$('np').classList.remove('open');clearTimeout(barT);statusBar();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},340);$('np').setAttribute('aria-hidden','true');loop()}
+function openNp(){sysHud(false);$('np').classList.add('open');clearTimeout(barT);barT=setTimeout(statusBar,540);$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
+function closeNp(){sysHud(true);$('np').classList.remove('open');clearTimeout(barT);statusBar();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},500);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1343,8 +1343,8 @@ window.addEventListener('resize',()=>drawWave());
   /* conta la velocità del dito quando lo stacchi: più è veloce il colpo, più è svelta la chiusura */
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;const v=e.timeStamp-s0.lt>80?0:s0.v,no=e.type==='touchcancel';
     const h=np.offsetHeight||800,close=!no&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
-    const ms=close?Math.round(Math.max(130,Math.min(220,(h-s0.dy)/Math.max(v,3)))):260;
-    np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.2,.6,.35,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
+    const ms=close?Math.round(Math.max(300,Math.min(420,(h-s0.dy)/Math.max(v,1.6)))):360;
+    np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
     clr=setTimeout(()=>{np.style.transition='';np.style.borderRadius='';statusBar()},ms+30)};
   np.addEventListener('touchend',end);np.addEventListener('touchcancel',end)})();
 
@@ -1406,9 +1406,9 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
     const w=big.offsetWidth+48,from=getComputedStyle(big),tf=from.transform==='none'?'translate3d(0,0,0)':from.transform,op=from.opacity,tx=new DOMMatrix(from.transform).m41,sg=d>0?-1:1;
     const g=big.cloneNode(true);g.removeAttribute('id');g.className='art big ghost';Object.assign(g.style,{left:big.offsetLeft+'px',top:big.offsetTop+'px',width:big.offsetWidth+'px',height:big.offsetHeight+'px',transform:tf,opacity:op});
     big.after(g);big.classList.remove('spring','swap','slide');big.classList.add('still');big.style.transform='';big.style.opacity='';paintArt(big,t);
-    const o={duration:340,easing:'cubic-bezier(.25,.8,.3,1)'};
+    const o={duration:440,easing:'cubic-bezier(.3,.7,.25,1)'};
     const out=g.animate([{transform:tf,opacity:op},{transform:`translate3d(${sg*w}px,0,0)`,opacity:.4}],{...o,fill:'forwards'}),inn=big.animate([{transform:`translate3d(${tx-sg*w}px,0,0) scale(${base})`},{transform:'translate3d(0,0,0) scale(1)'}],o);
-    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];free()}},460);
+    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];free()}},560);
     pend=()=>{artMoved=true;try{go()}finally{artMoved=false}};setTimeout(flush,45)};
   swipeable(big,{th:70,start:()=>{flush();settle();base=$('np').classList.contains('paused')?.88:1;big.classList.remove('spring','swap');big.classList.add('still')},move:dx=>{follow(dx);showZone(kind(dx),dx)},
     reset:()=>{springBack();showZone(null)},
@@ -1420,8 +1420,8 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
     go:goTrack});
   const mini=$('openNp');
   swipeable(mini,{th:50,move:dx=>{mini.style.transform=`translateX(${dx*.6}px)`;mini.style.opacity=String(Math.max(.3,1-Math.abs(dx)/300))},
-    reset:()=>{mini.style.transition='transform .2s,opacity .2s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',220)},
-    go:d=>{mini.style.transition='transform .2s,opacity .2s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',220);if(d>0)next(false);else{if(!jamIsGuest()&&audio.currentTime>3)audio.currentTime=0;prev()}}})})();
+    reset:()=>{mini.style.transition='transform .32s cubic-bezier(.22,1,.36,1),opacity .32s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',340)},
+    go:d=>{mini.style.transition='transform .32s cubic-bezier(.22,1,.36,1),opacity .32s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',340);if(d>0)next(false);else{if(!jamIsGuest()&&audio.currentTime>3)audio.currentTime=0;prev()}}})})();
 
 /* ================= modalità, timer, velocità, loop ================= */
 function saveModes(){ls.set('sp-modes',JSON.stringify({shuffle:S.shuffle,repeat:S.repeat,speed:S.speed}))}
@@ -1468,13 +1468,13 @@ function savePos(){if(!S.curId)return;const t=S.byId.get(S.curId);if(!t||t.demo)
   ls.set('sp-resume',JSON.stringify({id:S.curId,t:at,ctx:S.ctx.slice(0,2000),pos:S.pos,label:S.ctxLabel,up:S.up.slice(0,300),...(S.shuffle&&S.ctxBase?{base:S.ctxBase.slice(0,2000)}:{})}))}
 
 /* ================= fogli dal basso ================= */
-const SHEET_GAP=190;let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
+const SHEET_GAP=290;let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
 function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;if(!sh.classList.contains('show'))sh.scrollTop=0;/* un foglio nuovo parte dall'alto, non da dove si era fermato quello prima */
   requestAnimationFrame(()=>{if(g!==sheetGen)return;sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
   const f=$('sheetIn').querySelector('input.field');if(f)setTimeout(()=>f.focus(),250)}
 function parkInputs(){['fileIn','dirIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
 function mountPickers(el){el.querySelectorAll('label[for]').forEach(l=>{const i=$(l.getAttribute('for'));if(!i)return;l.classList.add('pick');i.className='';l.appendChild(i)})}
-function closeSheet(){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},240);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
+function closeSheet(ms){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},(typeof ms==='number'?ms:340)+20);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
 $('scrim').onclick=closeSheet;
 /* con un foglio o il brano aperto, se lì non c'è niente da scorrere l'iPhone farebbe scorrere la pagina dietro: la tengo ferma */
 ['sheet','scrim','np'].forEach(id=>{const el=$(id);let x=0,y=0,free=true;
@@ -1496,9 +1496,9 @@ $('scrim').onclick=closeSheet;
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;
     const v=e.timeStamp-s0.lt>90?0:s0.v,close=e.type!=='touchcancel'&&(s0.dy>Math.min(140,s0.h*.3)||(v>.45&&s0.dy>10));
     sh.classList.remove('drag');sc.classList.remove('drag');
-    const ms=close?Math.round(Math.max(150,Math.min(300,(s0.h-s0.dy)/Math.max(v,.9)))):340;
-    sh.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.7,.35,1)':'cubic-bezier(.2,.9,.25,1.05)'}`;sc.style.transition=`opacity ${ms}ms linear`;
-    sh.style.transform='';sc.style.opacity='';if(close)closeSheet();
+    const ms=close?Math.round(Math.max(240,Math.min(380,(s0.h-s0.dy)/Math.max(v,.8)))):420;
+    sh.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'cubic-bezier(.2,.9,.25,1.05)'}`;sc.style.transition=`opacity ${ms}ms linear`;
+    sh.style.transform='';sc.style.opacity='';if(close)closeSheet(ms);
     setTimeout(()=>{sh.style.transition='';sc.style.transition=''},ms+30)};
   sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)})();
 function sheetOptions(title,opts,note,head){const inner=(o,i)=>`${o.icon||''}<span class="lbl">${esc(o.label)}</span>${o.hint?`<span class="hint">${esc(o.hint)}</span>`:''}${o.sel?'<span aria-hidden="true">✓</span>':''}`;
@@ -2587,10 +2587,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=108;
+const APP_NUM=109;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224172117';
+const APP_VER='20261224173224';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2668,7 +2668,7 @@ $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const
 (()=>{const W=document.querySelector('.wrap'),N=$('np'),EDGE=30;let st=null,busy=false;
   const kind=()=>$('sheet').classList.contains('show')?'sheet':N.classList.contains('open')?'np':S.sel?'sel':S.tab==='folder'||S.tab==='playlist'?'sub':null;
   const elOf=k=>k==='np'?N:k==='sub'?W:null;
-  const back=s0=>{const el=elOf(s0.k);if(!el||s0.dir!=='h')return;el.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{if(busy)return;el.style.transition='';if(el===N){N.classList.remove('drag');statusBar()}},290)};
+  const back=s0=>{const el=elOf(s0.k);if(!el||s0.dir!=='h')return;el.style.transition='transform .38s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{if(busy)return;el.style.transition='';if(el===N){N.classList.remove('drag');statusBar()}},390)};
   document.addEventListener('touchstart',e=>{if(st){const s0=st;st=null;back(s0)}const k=kind();if(!k||busy||e.touches.length>1)return;
     const t=e.touches[0],T=e.target;if(T.closest('input,textarea,.scrub,.scanbox'))return;
     const edge=t.clientX<=EDGE;if(!edge&&!(k==='sub'&&T.closest('.wrap')&&!T.closest('.row')))return;
@@ -2680,8 +2680,8 @@ $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const
   const end=e=>{if(!st)return;const s0=st;st=null;if(s0.dir!=='h')return;const v=e.timeStamp-s0.lt>90?0:s0.v;
     if(e.type==='touchcancel'||!(s0.dx>90||(v>.4&&s0.dx>30))||kind()!==s0.k){back(s0);return}
     if(s0.k==='sheet'){closeSheet();return}if(s0.k==='sel'){selEnd();return}
-    const el=elOf(s0.k);busy=true;el.style.transition='transform .2s cubic-bezier(.3,.7,.35,1)';el.style.transform='translateX(100%)';
-    setTimeout(()=>{el.style.transition='none';if(el===N){N.classList.remove('drag');closeNp()}else goBack();el.style.transform='';void el.offsetWidth;el.style.transition='';busy=false},210)};
+    const el=elOf(s0.k);busy=true;el.style.transition='transform .3s cubic-bezier(.3,.5,.3,1)';el.style.transform='translateX(100%)';
+    setTimeout(()=>{el.style.transition='none';if(el===N){N.classList.remove('drag');closeNp()}else goBack();el.style.transform='';void el.offsetWidth;el.style.transition='';busy=false},310)};
   document.addEventListener('touchend',end,{capture:true,passive:true});document.addEventListener('touchcancel',end,{capture:true,passive:true})})();
 
 /* ================= app da installare (computer, Android) ================= */
