@@ -600,7 +600,7 @@ if(new URLSearchParams(location.search).get('state')==='studioapp'&&/Safari/.tes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const ICON={
+const ICON={cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   moon:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
   check:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
   top:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M12 20V9M7 13l5-5 5 5"/></svg>',
@@ -1436,6 +1436,7 @@ function trackMenu(id){const t=S.byId.get(id);if(!t)return;
     ...(S.tab==='playlist'&&S.pl?[{icon:ICON.x,label:'Togli dalla playlist',fn:()=>plRemove(S.pl,t.id)}]:[]),
     ...(!$('np').classList.contains('open')&&!$('list').hidden&&S.visible.includes(id)?[{icon:ICON.check,label:'Seleziona',hint:'anche più brani',fn:()=>selAdd(id)}]:[]),
     {icon:ICON.pencil,label:'Rinomina',fn:()=>setTimeout(()=>renameSheet(t),SHEET_GAP)},
+    {icon:ICON.cal,label:'Cambia data',hint:dayTxt(t.added),fn:()=>setTimeout(()=>dateSheet(t),SHEET_GAP)},
     {icon:ICON.image,label:'Cambia copertina',forId:'coverIn',fn:()=>{coverTarget={track:t.id}}},
     ...(t.cover?[{icon:ICON.undo,label:'Torna alla copertina classica',fn:async()=>{delete t.cover;await saveTrack(t);coverTouch('t:'+t.id);refreshArt(t)}}]:[]),
     ...(S.tab!=='folder'||S.folder!==t.folder?[{icon:ICON.goFolder,label:'Vai alla cartella',hint:lastSeg(t.folder),fn:()=>{closeNp();openFolder(t.folder)}}]:[]),
@@ -1449,6 +1450,16 @@ function setFav(t,v){t.fav=v;t.favAt=Date.now();saveTrack(t);syncDirty();if(t.id
 function renameSheet(t){openSheet(`<h2 class="sh-title">Rinomina</h2><input class="field" id="rn" value="${esc(t.name)}" maxlength="120" autocomplete="off"><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="rnC">Annulla</button><button class="btn" id="rnS">Salva</button></div>`,
   el=>{const f=el.querySelector('#rn');const save=()=>{const v=f.value.trim();if(!v){toast('Il titolo non può essere vuoto');return}t.name=v;t.nameAt=Date.now();saveTrack(t);syncDirty();closeSheet();render();if(t.id===S.curId){updateNow();setMedia(t)}};
     el.querySelector('#rnS').onclick=save;el.querySelector('#rnC').onclick=closeSheet;f.onkeydown=e=>{if(e.key==='Enter')save()}})}
+/* data del brano, quella usata da "Recenti": un file ricevuto mesi fa e salvato oggi prende la data di oggi, qui si corregge.
+   addedAt è il momento della correzione e serve alla sincronizzazione tra i dispositivi */
+const dayTxt=ms=>ms>1e6?new Date(ms).toLocaleDateString('it',{day:'numeric',month:'short',year:'numeric'}):'';
+const dayIso=ms=>{const d=new Date(ms),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+function dateSheet(t){const now=dayIso(Date.now());openSheet(`<h2 class="sh-title">Data del brano</h2><p class="note">Decide il posto tra i Recenti.</p><input class="field" type="date" id="dtI" value="${dayIso(t.added>1e6?t.added:Date.now())}" max="${now}" style="-webkit-appearance:none;appearance:none;min-height:48px;margin-bottom:14px"><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="dtC">Annulla</button><button class="btn" id="dtS">Salva</button></div>`,
+  el=>{el.querySelector('#dtC').onclick=closeSheet;el.querySelector('#dtS').onclick=()=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(el.querySelector('#dtI').value);if(!m){toast('Scegli una data');return}
+    if(m[0]>now){toast('La data non può essere nel futuro');return}
+    if(m[0]!==dayIso(t.added)){t.added=Math.min(Date.now(),new Date(+m[1],m[2]-1,+m[3],12).getTime());t.addedAt=Date.now();saveTrack(t);syncDirty()}closeSheet();render();toast('Data: '+dayTxt(t.added),1800)}})}
+/* date già corrette a mano su richiesta */
+const DATE_FIX={'gd:1p9VyArXPzpAi7bskD8dejiFwa3O0_412':new Date(2026,4,19,12).getTime()};
 let coverTarget=null;
 function pickCover(target){coverTarget=target;$('coverIn').click()}
 $('coverIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!$('sheet').hidden)closeSheet();if(!f||!coverTarget)return;const d=await imgToData(f);if(!d){toast('Questa immagine non si apre: prova con un JPG o PNG');return}
@@ -1608,7 +1619,8 @@ function syncBuild(){const d=JSON.parse(JSON.stringify(SYNC.st.doc||{}));d.v=1;d
     const ft=t.favAt||(t.fav?1:0);if(ft>(e.ft||0)){e.f=t.fav?1:0;e.ft=ft}
     const nt=nameTs(t);if(nt>(e.nt||0)){e.n=t.name;e.nt=nt}
     if(t.own>0){e.p=e.p||{};if(t.own>(e.p[DEV]||0))e.p[DEV]=t.own}
-    if(e.ft||e.nt||e.p)d.t[t.id]=e}
+    if((t.addedAt||0)>(e.dt||0)){e.d=t.added;e.dt=t.addedAt}
+    if(e.ft||e.nt||e.p||e.dt)d.t[t.id]=e}
   const pl=plGet();for(const id in pl)if(!d.pl[id]||(pl[id].at||0)>(d.pl[id].at||0))d.pl[id]=pl[id];
   const tr=trashGet(),hx=hxGet();
   for(const id of hiddenIds()){const m=tr[id];if(!m||!m.at||m.dup)continue;const ha=m.ha||m.at,e=d.h[id]||{};if(ha>(e.ha||0))d.h[id]={...m,ha,x:e.x||0}}
@@ -1624,6 +1636,7 @@ async function syncApply(d){if(!d)return false;let ch=false;
   for(const t of S.tracks){if(!isCloud(t))continue;if(t.own==null)t.own=t.plays||0;const e=(d.t||{})[t.id];if(!e)continue;let c=false;
     if((e.ft||0)>(t.favAt||(t.fav?1:0))){t.fav=!!e.f;t.favAt=e.ft;c=true}
     if(e.n&&(e.nt||0)>nameTs(t)){t.name=e.n;t.nameAt=e.nt;c=true}
+    if(e.d&&(e.dt||0)>(t.addedAt||0)){t.added=e.d;t.addedAt=e.dt;c=true}
     if(e.p){let o=0;for(const k in e.p)if(k!==DEV)o+=+e.p[k]||0;if(t.own+o!==(t.plays||0)){t.plays=t.own+o;c=true}}
     if(c){ch=true;await saveTrack(t)}}
   const pl=plGet();let pc=false;for(const id in d.pl||{})if(!pl[id]||(d.pl[id].at||0)>(pl[id].at||0)){pl[id]=d.pl[id];pc=true}
@@ -1971,8 +1984,9 @@ async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncin
     const hid=new Set(hiddenIds()),seen=new Set();let added=0,updated=0;const fresh=[];
     for(const x of aud){const id='gd:'+x.id;if(hid.has(id))continue;seen.add(id);const folder=folderOf(x),hash=x.md5Checksum||x.modifiedTime;let t=S.byId.get(id);
       if(!t){t={id,src:'gd',gdId:x.id,...(x.url?{gdLink:x.url}:{}),hash,name:clean(x.name),file:x.name,folder,size:+x.size||0,added:Math.min(Date.parse(x.createdTime)||Date.now(),Date.parse(x.modifiedTime)||Date.now()),plays:0,fav:false,info:{fmt:extOf(x.name).toUpperCase(),lossless:/^(wav|wave|aif|aiff|aifc|flac)$/.test(extOf(x.name))}};
+        if(DATE_FIX[id]){t.added=DATE_FIX[id];t.addedAt=1}
         S.tracks.push(t);S.byId.set(id,t);added++;fresh.push(t);await saveTrack(t)}
-      else{let ch=false;if((t.gdLink||'')!==(x.url||'')){if(x.url)t.gdLink=x.url;else delete t.gdLink;ch=true}if(t.hash!==hash){t.hash=hash;t.size=+x.size||0;t.file=x.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(x.name).toUpperCase()};await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
+      else{let ch=false;if(DATE_FIX[id]&&!t.addedAt){t.added=DATE_FIX[id];t.addedAt=1;ch=true}if((t.gdLink||'')!==(x.url||'')){if(x.url)t.gdLink=x.url;else delete t.gdLink;ch=true}if(t.hash!==hash){t.hash=hash;t.size=+x.size||0;t.file=x.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(x.name).toUpperCase()};await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
         if(t.folder!==folder){t.folder=folder;ch=true}if(ch)await saveTrack(t)}}
     const gone=S.tracks.filter(t=>t.src==='gd'&&!seen.has(t.id)).map(t=>t.id);if(gone.length)await removeTracks(gone,true);
     if(own().length&&S.tracks.some(t=>t.demo)){if(S.byId.get(S.curId)?.demo){audio.pause();S.curId=null;$('mini').hidden=true}S.tracks=S.tracks.filter(t=>!t.demo);S.byId=new Map(S.tracks.map(t=>[t.id,t]))}
@@ -2155,7 +2169,7 @@ async function dbxSync(manual){if(dbxSyncing)return;
         else{let ch=false;if(t.hash!==e.content_hash){t.hash=e.content_hash;t.size=e.size;t.file=e.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(e.name).toUpperCase()};delete tempLinks[id];
             await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
           /* un file rinominato non è un brano nuovo: senza una data in elenco tiene quella che aveva */
-          {const ad=dbxDateOf(e,dm);if(ad&&t.added!==ad&&(ch||dbxListed(e,dm))){t.added=ad;ch=true}}
+          {const ad=dbxDateOf(e,dm);if(ad&&!t.addedAt&&t.added!==ad&&(ch||dbxListed(e,dm))){t.added=ad;ch=true}}
           if(t.path!==e.path_display||t.folder!==folder||t.acct!==ac.id||t.root!==k){if(t.acct!==ac.id)delete tempLinks[id];t.path=e.path_display;t.folder=folder;t.acct=ac.id;t.root=k;ch=true}
           if(ch)await saveTrack(t)}}
       const byF={};imgs.forEach(e=>{const fo=dbxFolderOf(f,e);(byF[fo]=byF[fo]||[]).push(e)});
@@ -2488,7 +2502,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224122756';
+const APP_VER='20261224124448';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
