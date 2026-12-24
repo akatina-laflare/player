@@ -638,7 +638,9 @@ const SORTS={added:'Recenti',title:'Titolo',folder:'Cartella',duration:'Durata',
 const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme=document.documentElement.getAttribute('data-theme');
-function statusBar(){const np=$('np').classList.contains('open'),d=darkNow(),c=np?(d?'#000000':'#ffffff'):(d?'#0d0c0f':'#f5f4f7');document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
+function statusBar(){const np=$('np').classList.contains('open'),d=darkNow(),c=np?(d?'#000000':'#ffffff'):(d?'#0d0c0f':'#f5f4f7');document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c});
+  /* su iPhone la striscia dell'orologio può seguire lo sfondo della pagina e non theme-color: con il brano aperto prende lo stesso colore */
+  for(const e of[document.documentElement,document.body])e.style.backgroundColor=np?c:'';$('navbar').style.visibility=np?'hidden':''}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>statusBar());
 function applySettings(){
   const r=document.documentElement;
@@ -2510,10 +2512,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=99;
+const APP_NUM=100;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224141515';
+const APP_VER='20261224141958';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
