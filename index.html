@@ -154,7 +154,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .scanframe{position:absolute;inset:17%;border:3px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 0 0 999px rgba(0,0,0,.28);animation:scanP 1.6s ease-in-out infinite}
 @keyframes scanP{50%{transform:scale(1.04)}}
 .jamcode{font-family:var(--mono);font-size:40px;font-weight:700;letter-spacing:.14em;text-align:center;margin:4px 0 0;color:var(--accent)}
-.swhint{position:fixed;left:50%;top:40%;display:flex;align-items:center;gap:8px;max-width:72vw;transform:translate(-50%,-50%) scale(.9);background:rgba(18,16,22,.58);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:#fff;font-weight:700;font-size:18px;padding:11px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .16s,transform .16s,background .2s;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.swhint{position:fixed;left:50%;top:40%;display:flex;align-items:center;gap:8px;max-width:72vw;transform:translate(-50%,-50%) scale(.9);background:rgba(18,16,22,.8);color:#fff;font-weight:700;font-size:18px;padding:11px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .16s,transform .16s,background .2s;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .swhint b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .swhint svg{width:20px;height:20px;flex:none}
 .swhint.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -397,6 +397,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .sheet{transition:transform .22s var(--ios)}.sheet.show{transition:transform .38s var(--ios)}
 .scrim{transition:opacity .22s ease}
 .np.drag,.sheet.drag,.scrim.drag{transition:none}
+.np-in{overflow-x:hidden}
+.big.ghost{position:absolute;margin:0;pointer-events:none;transition:none}
 .big{transition:transform .5s var(--ios)}
 .row.in,.card.in{animation:rowIn .4s var(--ios) both}
 /* barra "Installa": sospesa sopra il mini player */
@@ -1024,7 +1026,7 @@ function shuffled(ids,first){const a=ids.filter(i=>i!==first);for(let i=a.length
 /* il brano della lista a cui agganciarsi: quello che suona, o l'ultimo della lista se sta suonando la coda */
 const ctxCur=()=>S.ctx.includes(S.curId)?S.curId:S.ctx[S.pos];
 function startContext(ids,startId,label){if(!audio.src&&!native)jamUnlock();S.ctxBase=[...ids];S.ctx=S.shuffle?shuffled(ids,startId):[...ids];S.pos=Math.max(0,S.ctx.indexOf(startId));S.ctxLabel=label||'';load(S.ctx[S.pos],true)}
-let loadToken=0;
+let loadToken=0,artMoved=false;/* la copertina è già arrivata col dito: niente seconda animazione */
 /* App iPhone: quando il silenzio lascia il posto al brano iOS sospenderebbe la pagina se l'app è in background.
    Un secondo silenzio resta acceso finché il brano non suona davvero. Nel sito non serve. */
 const inApp=/iPhone/.test(navigator.userAgent)&&!/Safari/.test(navigator.userAgent);const keepAudio=new Audio();keepAudio.loop=true;let keepT=0;
@@ -1054,19 +1056,19 @@ if(native){audio.addEventListener('nativetrack',e=>nativeTrack(e.detail));audio.
 function keepOff(){clearTimeout(keepT);if(!keepAudio.paused)keepAudio.pause()}
 function keepOn(){if(!inApp||native)return;try{silentUrl();if(keepAudio.src!==jamSilentUrl)keepAudio.src=jamSilentUrl;const q=keepAudio.play();if(q&&q.catch)q.catch(()=>{});clearTimeout(keepT);keepT=setTimeout(keepOff,30000)}catch(e){}}
 audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)keepOff()});audio.addEventListener('error',keepOff);
-async function load(id,autoplay,at=0){if(jamHookLoad(id))return;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
+async function load(id,autoplay,at=0){if(jamHookLoad(id))return;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
   const mini=$('mini');if(mini.hidden){mini.hidden=false;mini.classList.remove('enter');void mini.offsetWidth;mini.classList.add('enter')}
-  updateNow();markPlaying();if(changed){const b=$('bigArt');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
+  updateNow();markPlaying();if(changed&&!artMoved){const b=$('bigArt');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
   /* su iPhone l'app in background resta sveglia solo se suona: mentre preparo il brano faccio partire subito un silenzio,
      così si può bloccare lo schermo appena toccato il brano */
   if(nativeStart(t,autoplay,at))return;
   if(autoplay&&audio.paused&&!jamIsGuest()){try{silentUrl();audio.loop=true;audio.src=jamSilentUrl;const q=audio.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
   if(autoplay&&!jamIsGuest())keepOn();
-  const src=await srcFor(t);if(my!==loadToken)return;
-  if(src==='__fail'||!src){keepOff();audio.loop=false;audio.pause();audio.removeAttribute('src');audio.load();lastPos=0;syncPlay();if(!src)toast('Questo brano non è più salvato sul dispositivo: aggiungilo di nuovo');return}
+  const src=await srcFor(t);if(my!==loadToken)return;if(autoplay&&loadStop===my)autoplay=false;
+  if(src==='__fail'||!src){wantPlay=0;keepOff();audio.loop=false;audio.pause();audio.removeAttribute('src');audio.load();lastPos=0;syncPlay();if(!src)toast('Questo brano non è più salvato sul dispositivo: aggiungilo di nuovo');return}
   if(audio.src===src&&autoplay){try{audio.currentTime=at}catch(e){}audio.play().catch(()=>{});return}
   audio.loop=false;audio.src=src;audio.playbackRate=jamIsGuest()&&jam.st?jam.st.r||1:S.speed;setTimeout(preloadNext,400);if(S.curId===id)$('miniS').textContent=lastSeg(t.folder);if(at)audio.addEventListener('loadedmetadata',()=>{if(my===loadToken)try{audio.currentTime=at}catch(e){}},{once:true});
-  if(autoplay){try{await audio.play()}catch(e){if(e&&e.name==='NotAllowedError'&&!jamIsGuest()&&my===loadToken)toast('Tocca ▶︎ per ascoltare',2200);if(e&&e.name!=='AbortError'&&e.name!=='NotAllowedError'){if(isCloud(t)&&!audio.src.startsWith('blob:'))cloudFallback(t);else playError(t)}}}
+  if(autoplay){try{await audio.play()}catch(e){if(my===loadToken&&e&&e.name!=='AbortError'){wantPlay=0;syncPlay()}if(e&&e.name==='NotAllowedError'&&!jamIsGuest()&&my===loadToken)toast('Tocca ▶︎ per ascoltare',2200);if(e&&e.name!=='AbortError'&&e.name!=='NotAllowedError'){if(isCloud(t)&&!audio.src.startsWith('blob:'))cloudFallback(t);else playError(t)}}}
   if(isCloud(t)&&!audio.src.startsWith('blob:')){const id=t.id;setTimeout(()=>{if(S.curId===id&&!audio.src.startsWith('blob:')&&audio.readyState<2&&!audio.paused)cloudFallback(t)},9000)}
   setMedia(t);
   if(!t.duration&&t.src==='dbx'&&/^wav/.test(extOf(t.file))){try{const w=await parseWav(remoteBlob(t));if(w&&S.byId.has(t.id)&&!t.duration){t.duration=w.duration;saveTrack(t)}}catch(e){}}}
@@ -1084,11 +1086,11 @@ audio.addEventListener('error',()=>{const t=S.byId.get(S.curId);if(!t||!audio.sr
   if(isCloud(t)&&!audio.src.startsWith('blob:')){delete tempLinks[t.id];cloudFallback(t);return}
   playError(t)});
 function toggle(){if(jamIsGuest()&&jam.st){jamToggle();return}if(!S.curId){const v=S.visible.length?S.visible:lib().map(t=>t.id);if(v.length)startContext(v,S.shuffle?v[Math.floor(Math.random()*v.length)]:v[0],$('h1').textContent);return}
-  if(audio.paused){if(!audio.src||audio.src===jamSilentUrl){if(!audio.src&&!native)jamUnlock();load(S.curId,true,lastPos);return}audio.play().catch(()=>{})}else audio.pause()}
+  if(audio.paused){if(!audio.src||audio.src===jamSilentUrl){if(!audio.src&&!native)jamUnlock();load(S.curId,true,lastPos);return}audio.play().catch(()=>{})}else stopNow()}
 function next(auto){if(!auto&&jamIsGuest()&&!jam.applying){jamRemote('next');return}setTimeout(preloadNext,600);setTimeout(renderUpNext,50);while(S.up.length&&S.up[0]===S.curId)S.up.shift();
   if(S.up.length){const id=S.up.shift();load(id,true);return}
   if(!S.ctx.length)return;let p=S.pos+1;
-  if(p>=S.ctx.length){if(S.repeat==='all'){p=0}else{if(auto){audio.pause();audio.currentTime=0}else{S.pos=S.ctx.length-1;audio.currentTime=0;audio.pause()}return}}
+  if(p>=S.ctx.length){if(S.repeat==='all'){p=0}else{if(auto){stopNow();audio.currentTime=0}else{S.pos=S.ctx.length-1;audio.currentTime=0;stopNow()}return}}
   S.pos=p;load(S.ctx[p],true)}
 /* indietro: la prima volta ricomincia il brano, due tocchi ravvicinati portano al brano precedente */
 let lastPrev=0;
@@ -1103,7 +1105,13 @@ audio.addEventListener('ended',()=>{if(jamSilentUrl&&audio.src===jamSilentUrl)re
 audio.addEventListener('play',()=>{syncPlay();loop()});audio.addEventListener('pause',syncPlay);
 audio.addEventListener('timeupdate',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&!audio.src.startsWith('native:')&&counted!==t.id&&audio.currentTime>Math.min(30,(audio.duration||60)/2)){counted=t.id;if(t.own==null)t.own=t.plays||0;t.own++;t.plays=(t.plays||0)+1;saveTrack(t);if(isCloud(t))syncDirty()}abCheck()});
 audio.addEventListener('loadedmetadata',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&isFinite(audio.duration)&&Math.abs((t.duration||0)-audio.duration)>1){t.duration=audio.duration;saveTrack(t)}progress()});
-let syncP=null;function syncPlay(){const p=audio.paused;if(p!==syncP){syncP=p;$('play').innerHTML=ICON[p?'play':'pause'](46);$('miniPlay').innerHTML=ICON[p?'play':'pause'](26);$('np').classList.toggle('paused',p)}
+/* tra un brano e l'altro l'audio risulta fermo per un attimo: se il nuovo sta per partire non mostro la pausa,
+   altrimenti icone e copertina sfarfallano */
+let wantPlay=0,wantT=0;
+const isPaused=()=>{if(!audio.paused)return false;if(!wantPlay)return true;const left=1500-(performance.now()-wantPlay);if(left<=0){wantPlay=0;return true}clearTimeout(wantT);wantT=setTimeout(syncPlay,left+20);return false};
+/* pausa voluta: vale anche per il brano che sta ancora caricando */
+let loadStop=0;const stopNow=()=>{wantPlay=0;loadStop=loadToken;audio.pause()};
+let syncP=null;function syncPlay(){const p=isPaused();if(p!==syncP){syncP=p;$('play').innerHTML=ICON[p?'play':'pause'](46);$('miniPlay').innerHTML=ICON[p?'play':'pause'](26);$('np').classList.toggle('paused',p)}
   document.querySelectorAll('.row.playing').forEach(r=>r.classList.toggle('paused',p));
   try{navigator.mediaSession.playbackState=p?'paused':'playing'}catch(e){}savePos()}
 /* con la schermata di ascolto chiusa si vede solo la barra del mini player, che si muove di pochi pixel al secondo: niente ridisegno a ogni fotogramma, così le animazioni restano libere */
@@ -1151,7 +1159,11 @@ function updateNow(){const t=S.byId.get(S.curId);if(!t)return;
   if(t.duration)kv.push(`<span>${fmt(t.duration)}</span>`);kv.push(`<span>${t.plays||0} ascolti</span>`);
   if(i.lossless)kv.push(`<span class="tag ll" style="margin:0">Lossless</span>`);
   $('tech').innerHTML=kv.join('')+`<span style="flex-basis:100%;font-family:var(--font)">${esc(t.file)}${isCloud(t)?` · ${cloudName(t)}, ${t.offline?'scaricato sul telefono':'in streaming'}`:''}</span>`;
-  progress();syncPlay();renderUpNext()}
+  progress();syncPlay();renderUpNext();clearTimeout(warmT);warmT=setTimeout(warmArt,500)}
+/* le copertine dei brani vicini si preparano prima, così scorrendo compaiono già pronte */
+let warmT=0,warmImgs=[];
+function warmArt(){const u=[...new Set([...upcoming(2),S.ctx[prevPos()]].map(id=>S.byId.get(id)).map(t=>t&&coverOf(t)).filter(Boolean).map(artUrl))];
+  warmImgs=u.map(x=>{const o=warmImgs.find(i=>i.src===x);if(o)return o;const i=new Image();i.src=x;if(i.decode)i.decode().catch(()=>{});return i})}
 let upSig='';
 function renderUpNext(){jamPush();nativeQueue();const box=$('upNext'),L=$('upList');if(!box)return;const ids=upcoming(4);box.hidden=!ids.length;
   const nq=upCount();const sig=ids.map((id,i)=>{const t=S.byId.get(id)||{};return id+'|'+(i<nq?'q':'')+(cacheIdx[id]||t.offline||urls[id]?'r':'')+'|'+(t.name||'')+'|'+(coverOf(t)?'c':'')}).join('\n');if(sig===upSig&&L.children.length)return;const fresh=!upSig||ids[0]!==upSig.split('\n')[0].split('|')[0];upSig=sig;L.classList.toggle('still',!fresh);
@@ -1164,7 +1176,7 @@ function jumpTo(i){const ids=upcoming(4);const id=ids[i];if(!id)return;
   load(id,true)}
 function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(t);
   navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:lastSeg(t.folder)||'Le mie produzioni',album:'Studio',artwork:a?[{src:a,sizes:'512x512',type:a.startsWith('data:image/png')?'image/png':'image/jpeg'}]:[]});
-  [['play',()=>{if(!audio.src||audio.src===jamSilentUrl)toggle();else{const q=audio.play();if(q&&q.catch)q.catch(()=>{})}}],['pause',()=>audio.pause()],['previoustrack',prev],['nexttrack',()=>next(false)],['seekto',e=>{audio.currentTime=e.seekTime}],['seekbackward',null],['seekforward',null]]
+  [['play',()=>{if(!audio.src||audio.src===jamSilentUrl)toggle();else{const q=audio.play();if(q&&q.catch)q.catch(()=>{})}}],['pause',stopNow],['previoustrack',prev],['nexttrack',()=>next(false)],['seekto',e=>{audio.currentTime=e.seekTime}],['seekbackward',null],['seekforward',null]]
    .forEach(([k,fn])=>{try{navigator.mediaSession.setActionHandler(k,fn)}catch(e){}})}catch(e){}}
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
@@ -1219,7 +1231,7 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
   el.addEventListener('touchstart',e=>{if(!S.curId)return;x0=lx=e.touches[0].clientX;y0=e.touches[0].clientY;lt=performance.now();vx=0;dx=0;dir=null;moved=false;el.classList.remove('slide')},{passive:true});
   el.addEventListener('touchmove',e=>{if(x0==null)return;const cx=e.touches[0].clientX,now=performance.now();if(now>lt){vx=(cx-lx)/(now-lt)*.6+vx*.4;lx=cx;lt=now}
     const mx=cx-x0,my=e.touches[0].clientY-y0;
-    if(!dir&&(Math.abs(mx)>8||Math.abs(my)>8))dir=Math.abs(mx)>Math.abs(my)?'h':'v';
+    if(!dir&&(Math.abs(mx)>8||Math.abs(my)>8)){dir=Math.abs(mx)>Math.abs(my)?'h':'v';if(dir==='h'&&opt.start)opt.start()}
     if(dir!=='h')return;moved=true;dx=mx;if(opt.move)opt.move(dx)},{passive:true});
   const end=()=>{if(x0==null)return;x0=null;if(dir!=='h')return;
     if(opt.end){opt.end(dx,performance.now()-lt>120?0:vx);return}
@@ -1247,19 +1259,36 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
   /* il cambio brano arriva solo trascinando oltre il 60% della copertina: tutto il resto sono ±5 secondi */
   const FULL=()=>Math.max(170,big.clientWidth*.6),SMALL=22;
   const kind=(dx)=>{const a=Math.abs(dx);return a>=FULL()?'track':a>=SMALL?'seek':null};
-  const follow=dx=>{const F=FULL(),a=Math.abs(dx),sg=Math.sign(dx);const tx=a<F?dx*.85:sg*(F*.85+(a-F)*.55);
-    big.style.transform=`translateX(${tx}px) rotate(${tx/55}deg) scale(${Math.max(.94,1-Math.abs(tx)/2200)})`;big.style.opacity=a<F?'':String(Math.max(.55,1-(a-F)/300))};
-  const springBack=()=>{big.classList.remove('slide');big.classList.add('spring');big.style.transform='';big.style.opacity='';setTimeout(()=>big.classList.remove('spring'),620)};
+  let fx=0,fraf=0;
+  const drawFollow=()=>{fraf=0;const dx=fx,F=FULL(),a=Math.abs(dx),sg=Math.sign(dx);const tx=a<F?dx*.85:sg*(F*.85+(a-F)*.55);
+    big.style.transform=`translate3d(${tx}px,0,0) rotate(${tx/55}deg) scale(${Math.max(.94,1-Math.abs(tx)/2200)})`;big.style.opacity=a<F?'':String(Math.max(.55,1-(a-F)/300))};
+  const follow=dx=>{fx=dx;if(!fraf)fraf=requestAnimationFrame(drawFollow)};
+  const stopFollow=()=>{cancelAnimationFrame(fraf);fraf=0};
+  const springBack=()=>{stopFollow();big.classList.add('spring');big.style.transform='';big.style.opacity='';setTimeout(()=>big.classList.remove('spring'),620)};
   /* più scorrimenti di fila si sommano (+5, +10, +15…) partendo dal punto già scelto, non da dove l'audio è arrivato */
   const acc={sum:0,base:0,at:0};
   const seekBy=s=>{if(!audio.src||audio.readyState<1){toast('Fai partire il brano per spostarti');return 0}const d=audio.duration||0,now=performance.now();
     if(now-acc.at<1400&&acc.id===S.curId){acc.sum+=s}else{acc.sum=s;acc.base=smoothTime();acc.id=S.curId}acc.at=now;
     const t=Math.max(0,Math.min(d?d-.2:1e9,acc.base+acc.sum));holdSeek(t);try{audio.currentTime=t}catch(e){}progress();return acc.sum||s};
-  const goTrack=d=>{const w=big.clientWidth+80;big.classList.remove('spring');big.classList.add('slide');set(d>0?-w:w,'0');
-      setTimeout(()=>{big.classList.remove('slide');big.style.transform=`translateX(${d>0?w*.6:-w*.6}px) scale(.88)`;big.style.opacity='0';
-        if(d>0)next(false);else if(jamIsGuest())prev();else if(prevPos()>=0){S.pos=prevPos();load(S.ctx[S.pos],true)}else{holdSeek(0);audio.currentTime=0}
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{big.classList.add('spring');big.style.transform='';big.style.opacity='';setTimeout(()=>big.classList.remove('spring'),620)}))},150)};
-  swipeable(big,{th:70,move:dx=>{big.classList.remove('spring');follow(dx);showZone(kind(dx),dx)},
+  /* cambio brano: la copertina vecchia esce e la nuova entra insieme, attaccate come su un nastro. Il brano parte un attimo dopo
+     l'inizio del movimento, così il lavoro di caricamento non lo fa scattare */
+  let pend=null,moving=[];
+  const flush=()=>{const f=pend;pend=null;if(f)f()};
+  const settle=()=>{moving.forEach(a=>{try{a.finish()}catch(e){}});moving=[];big.style.transition=''};
+  const goTrack=d=>{flush();settle();
+    const id=jamIsGuest()?null:d>0?upcoming(1)[0]:S.ctx[prevPos()],t=id&&S.byId.get(id);
+    const go=()=>{if(d>0)next(false);else if(jamIsGuest())prev();else if(prevPos()>=0){S.pos=prevPos();load(S.ctx[S.pos],true)}else{holdSeek(0);audio.currentTime=0}};
+    if(!t||!big.animate){springBack();go();return}
+    if(fraf){stopFollow();drawFollow()}
+    const w=big.offsetWidth+48,from=getComputedStyle(big),tf=from.transform==='none'?'translate3d(0,0,0)':from.transform,op=from.opacity,tx=new DOMMatrix(from.transform).m41,sg=d>0?-1:1;
+    const g=big.cloneNode(true);g.removeAttribute('id');g.className='art big ghost';Object.assign(g.style,{left:big.offsetLeft+'px',top:big.offsetTop+'px',width:big.offsetWidth+'px',height:big.offsetHeight+'px',transform:tf,opacity:op});
+    big.after(g);big.classList.remove('spring','swap','slide');big.style.transition='none';big.style.transform='';big.style.opacity='';paintArt(big,t);
+    const o={duration:340,easing:'cubic-bezier(.25,.8,.3,1)'};
+    const out=g.animate([{transform:tf,opacity:op},{transform:`translate3d(${sg*w}px,0,0)`,opacity:.4}],{...o,fill:'forwards'}),inn=big.animate([{transform:`translate3d(${tx-sg*w}px,0,0)`},{transform:'translate3d(0,0,0)'}],o);
+    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();inn.onfinish=()=>{big.style.transition=''};
+    setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];big.style.transition=''}},460);
+    pend=()=>{artMoved=true;try{go()}finally{artMoved=false}};setTimeout(flush,45)};
+  swipeable(big,{th:70,start:()=>{flush();settle()},move:dx=>{big.classList.remove('spring');follow(dx);showZone(kind(dx),dx)},
     reset:()=>{springBack();showZone(null)},
     end:(dx)=>{const k=kind(dx);if(k==='track'){showZone(null);goTrack(dx<0?1:-1);return}
       springBack();if(k!=='seek'){showZone(null);return}
@@ -1296,7 +1325,7 @@ $('timerBtn').onclick=()=>sheetOptions('Timer di spegnimento',[
 function updateAB(){if($('npTools'))$('npTools').classList.toggle('on',S.speed!==1||S.A!=null);const L=$('abL'),b=$('abBtn');if(S.A==null){L.textContent='Loop A-B';b.classList.remove('on')}else if(S.B==null){L.textContent='A '+fmt(S.A)+' · fissa B';b.classList.add('on')}else{L.textContent=`Loop ${fmt(S.A)}–${fmt(S.B)}`;b.classList.add('on')}drawWave()}
 $('abBtn').onclick=()=>{if(!S.curId)return;const c=audio.currentTime||0;
   if(S.A==null){S.A=c;toast('Punto A fissato. Tocca di nuovo per fissare B')}else if(S.B==null){if(c<=S.A+.5){toast('B deve essere dopo A');return}S.B=c;audio.currentTime=S.A;toast('Loop attivo. Tocca ancora per toglierlo')}else{S.A=S.B=null;toast('Loop tolto')}updateAB()};
-setInterval(()=>{if(S.sleepEnd&&Date.now()>=S.sleepEnd){S.sleepEnd=0;audio.pause();toast('Timer scaduto: riproduzione in pausa')}if(S.sleepEnd)updTimer();if(!audio.paused&&++posTick%5===0)savePos()},1000);
+setInterval(()=>{if(S.sleepEnd&&Date.now()>=S.sleepEnd){S.sleepEnd=0;stopNow();toast('Timer scaduto: riproduzione in pausa')}if(S.sleepEnd)updTimer();if(!audio.paused&&++posTick%5===0)savePos()},1000);
 
 /* volume: su iPhone nel sito si usa quello del telefono, nell'app il cursore lo comanda */
 const volOK=native?!!audio.sleep:!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&(()=>{try{const a=new Audio();a.volume=.5;return Math.abs(a.volume-.5)<.01}catch(e){return false}})();
@@ -1379,7 +1408,7 @@ $('coverIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   toast('Copertina aggiornata')};
 function refreshArt(t){render();if(t.id===S.curId){updateNow();setMedia(t)}}
 async function removeTracks(ids,quiet){for(const id of ids){const t=S.byId.get(id);if(!t)continue;
-    if(id===S.curId){audio.pause();audio.removeAttribute('src');audio.load();S.curId=null;$('mini').hidden=true;closeNp();ls.del('sp-resume');resumeSig=''}
+      if(id===S.curId){stopNow();audio.removeAttribute('src');audio.load();S.curId=null;$('mini').hidden=true;closeNp();ls.del('sp-resume');resumeSig=''}
     if(urls[id]){URL.revokeObjectURL(urls[id]);delete urls[id]}
     if(!t.demo){await idb.del('blobs',id);await idb.del('tracks',id);await cacheDel(id)}ls.del('sp-notes:'+id);
     S.tracks=S.tracks.filter(x=>x.id!==id);S.byId.delete(id);S.ctx=S.ctx.filter(x=>x!==id);if(S.ctxBase)S.ctxBase=S.ctxBase.filter(x=>x!==id);S.up=S.up.filter(x=>x!==id)}
@@ -2169,7 +2198,7 @@ function jamCmd(o){const who=o.who||'Qualcuno',ctl=jam.ctl!==false;
     if(t.id!==S.curId){toast(`${who} ha messo «${t.name}»`,2200);jamGo(t.id)}jamPush(true)}
   else if(o.a==='next'){if(upcoming(1).length)next(false);else toast(`${who}: non ci sono altri brani in coda`,2200);jamPush(true)}
   else if(o.a==='prev'){if(prevPos()>=0){S.pos=prevPos();load(S.ctx[S.pos],true)}else{holdSeek(0);audio.currentTime=0}jamPush(true)}
-  else if(o.a==='pl'){if(o.v){if(!S.curId||!audio.src)toggle();else audio.play().catch(()=>{})}else audio.pause();jamPush(true)}
+  else if(o.a==='pl'){if(o.v){if(!S.curId||!audio.src)toggle();else audio.play().catch(()=>{})}else stopNow();jamPush(true)}
   else if(o.a==='seek'){let p=+o.p||0;if(o.pl)p+=Math.max(0,(Date.now()-o.ts)/1000);const d=audio.duration||0;try{audio.currentTime=d?Math.min(d-.1,p):p}catch(e){}jamPush(true)}}
 
 /* --- ospite --- */
@@ -2195,7 +2224,7 @@ async function jamApply(){if(!jamIsGuest()||!jam.st)return;const s=jam.st,j=jam;
   if(audio.playbackRate!==(s.r||1))audio.playbackRate=s.r||1;
   if(S.curId!==t.id||!audio.src||audio.src===jamSilentUrl){j.applying=true;j.syncAt=Date.now()+8000;const p=load(t.id,s.pl,jamTarget(s));j.applying=false;await p;if(jam!==j)return;j.quiet=Date.now()+1500;
     if(s.pl&&audio.paused&&audio.readyState>=1)audio.play().catch(()=>jamNeedTap())}
-  else{jamDrift();if(s.pl&&audio.paused)audio.play().catch(()=>jamNeedTap());else if(!s.pl&&!audio.paused)audio.pause()}
+  else{jamDrift();if(s.pl&&audio.paused)audio.play().catch(()=>jamNeedTap());else if(!s.pl&&!audio.paused)stopNow()}
   renderUpNext();setTimeout(preloadNext,300);jamUI()}
 function jamAsk(o){o.y='cmd';jam.hold=Date.now()+3000;jamSend(o);if(o.a==='add'||o.a==='seek')return;const j=jam;clearTimeout(j.ack);
   j.ack=setTimeout(()=>{if(jam===j){j.want=null;toast('Il telefono di chi ha avviato la Jam non risponde: deve avere il player aperto',4000);jamApply()}},5000)}
@@ -2203,7 +2232,7 @@ function jamAsk(o){o.y='cmd';jam.hold=Date.now()+3000;jamSend(o);if(o.a==='add'|
 const jamLocked=()=>{if(jam.st&&jam.st.ctl===false){toast('Solo chi ha avviato la Jam può comandare la musica');return true}return false};
 function jamRemote(a){if(jamLocked())return;jamAsk({a})}
 function jamToggle(){if(jamLocked())return;const j=jam,v=!(j.want!=null?j.want:j.st.pl);j.want=v;j.quiet=Date.now()+1500;jamAsk({a:'pl',v});
-  if(!j.missing&&jamOnHostTrack()){if(v)audio.play().catch(()=>{});else audio.pause()}}
+  if(!j.missing&&jamOnHostTrack()){if(v)audio.play().catch(()=>{});else stopNow()}}
 /* chiamato all'inizio di load(): se l'ospite sceglie un altro brano lo chiede all'host */
 function jamHookLoad(id){if(!jamIsGuest()||jam.applying)return false;const t=S.byId.get(id);if(!t)return false;
   if(jam.st&&jamKey(t)===jam.st.k)return false;
@@ -2399,7 +2428,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224095408';
+const APP_VER='20261224100006';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
