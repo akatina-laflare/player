@@ -126,8 +126,8 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .row.in{animation:rowIn .32s cubic-bezier(.2,.8,.2,1) both}
 .card.in{animation:rowIn .36s cubic-bezier(.2,.8,.2,1) both}
 .pop{animation:pop .38s cubic-bezier(.3,1.6,.5,1)}
-.big.swap{animation:artIn .52s cubic-bezier(.2,.8,.2,1)}
-.mini.enter{animation:miniIn .48s cubic-bezier(.2,.8,.2,1)}
+.big.swap{animation:artIn .45s cubic-bezier(.2,.8,.2,1)}
+.mini.enter{animation:miniIn .42s cubic-bezier(.2,.8,.2,1)}
 .toast.show{animation:toastIn .36s cubic-bezier(.2,.8,.2,1)}
 .ib,.pill,.chip,.card,.btn,.sw{transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s,opacity .2s}
 .ib:active,.pill:active,.chip:active,.btn:active{transform:scale(.94);transition-duration:.12s}
@@ -174,7 +174,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .swrip{position:fixed;overflow:hidden;pointer-events:none;z-index:59}
 .swrip i{position:absolute;top:50%;width:150%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.42),rgba(255,255,255,0) 68%);transform:translate(-50%,-50%) scale(0);animation:swRip .7s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes swRip{60%{opacity:1}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
-.big.spring{transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .4s ease}
+.big.spring{transition:transform .44s cubic-bezier(.22,1,.36,1),opacity .4s ease}
 html,body{touch-action:manipulation;overflow-x:hidden;max-width:100%}
 body{overflow-x:clip}
 .list,.wrap{overflow-x:clip}
@@ -295,6 +295,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .opt.danger{color:var(--danger)}
 .opt>svg,.opt>.acc>svg{color:var(--accent);flex:none}
 .opt.danger>svg{color:var(--danger)}
+.opt>svg.set-go{color:var(--muted);opacity:.6;margin-left:-4px}.opt .lbl .s{color:var(--muted);font-size:13px}
+.sheet.set{height:min(86%,590px)}
+.set-h{display:flex;align-items:center;gap:4px;align-self:flex-start;margin:-6px 0 -6px -8px;padding:6px 14px 6px 0;text-align:left;color:var(--fg)}.set-h>svg{color:var(--accent);flex:none}.set-h:active{opacity:.5}
+@keyframes setIn{from{opacity:0;transform:translate3d(var(--sx,0px),0,0)}to{opacity:1;transform:none}}
+.sheet-in.nav>:not(.grab){animation:setIn .34s cubic-bezier(.32,.72,0,1) both}
 .opt.sel{color:var(--accent);font-weight:600}
 .sec{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:4px 2px -6px}
 .note{color:var(--muted);font-size:13px;line-height:1.45;margin:0}
@@ -306,7 +311,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .segs button[aria-pressed="true"]{background:var(--raised);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .field{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .toggle{width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;transition:background .2s}
-.toggle::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s var(--ios)}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .26s var(--ios)}
 .toggle[aria-checked="true"]{background:var(--accent)}
 .toggle[aria-checked="true"]::after{transform:translateX(20px)}
 .q-now{color:var(--accent)}
@@ -349,7 +354,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .navbar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0;transform:none}
 .navbar::after,.selbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 /* i vetri costano: quelli che non si vedono sono spenti del tutto */
-.navbar{visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
+.navbar{visibility:hidden;transition:opacity .26s ease,visibility 0s .26s}
 .navbar.show{visibility:visible;transition-delay:0s}
 .toast,.swhint{visibility:hidden}
 .toast{transition:opacity .3s,visibility 0s .3s}.toast.show{visibility:visible;transition-delay:0s}
@@ -388,11 +393,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .mini .open:active .art{transform:scale(.94)}
 .mini .art{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
 /* mini player che si rimpicciolisce scorrendo giù e torna grande risalendo */
-.mini{transition:max-width .52s var(--ios),padding .52s var(--ios),transform .52s var(--ios)}
-.mini .art{transition:transform .52s var(--ios)}
-.mini .txt{transition:transform .52s var(--ios)}
+.mini{transition:max-width .45s var(--ios),padding .45s var(--ios),transform .45s var(--ios)}
+.mini .art{transition:transform .45s var(--ios)}
+.mini .txt{transition:transform .45s var(--ios)}
 .mini .s{transition:opacity .22s}
-#miniPrev,#miniNext{transition:width .52s var(--ios),opacity .28s;overflow:hidden}
+#miniPrev,#miniNext{transition:width .45s var(--ios),opacity .28s;overflow:hidden}
 .mini.compact{max-width:250px;padding:3px 4px}
 .mini.compact .art{transform:scale(.84)}
 .mini.compact .txt{transform:translateY(9px)}
@@ -400,10 +405,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .mini.compact #miniPrev,.mini.compact #miniNext{width:0;opacity:0;pointer-events:none;margin-inline:-3px}
 .mini.compact .open:active .art{transform:scale(.78)}
 /* stessa curva morbida di iOS per fogli, schermata di ascolto e ingressi; chiudere è un po' più svelto che aprire */
-.np{transition:transform .46s var(--ios),visibility 0s .46s;will-change:transform}
-.np.open{transition:transform .52s var(--ios),visibility 0s}
-.sheet{transition:transform .34s var(--ios)}.sheet.show{transition:transform .48s var(--ios)}
-.scrim{transition:opacity .34s ease}
+.np{transition:transform .4s var(--ios),visibility 0s .4s;will-change:transform}
+.np.open{transition:transform .45s var(--ios),visibility 0s}
+.sheet{transition:transform .3s var(--ios)}.sheet.show{transition:transform .42s var(--ios)}
+.scrim{transition:opacity .3s ease}
 .np.drag,.sheet.drag,.scrim.drag{transition:none}
 .np-in{overflow-x:hidden}
 /* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto, con lo scorrimento nativo */
@@ -426,12 +431,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .big{transition:transform .5s var(--ios)}
 /* sotto il dito e durante il cambio brano la copertina non deve avere transizioni sue: resterebbe indietro e poi tornerebbe */
 .big.still{transition:none!important}
-.row.in,.card.in{animation:rowIn .52s var(--ios) both}
+.row.in,.card.in{animation:rowIn .45s var(--ios) both}
 /* cambio scheda: il contenuto scivola appena, dal lato giusto, e la pillola scorre sotto il nome */
-.row.in.tb,.card.in.tb{animation:rowIn .4s var(--ios) both}
+.row.in.tb,.card.in.tb{animation:rowIn .34s var(--ios) both}
 .seg{position:relative}.seg button{position:relative}
-.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:13px;background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);transform:translateX(calc(var(--i,0)*100%));transition:transform .4s var(--ios)}
-.seg button[aria-selected="true"]{background:none;box-shadow:none}.seg button{transition:color .3s}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:13px;background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);transform:translateX(calc(var(--i,0)*100%));transition:transform .34s var(--ios)}
+.seg button[aria-selected="true"]{background:none;box-shadow:none}.seg button{transition:color .26s}
 /* barra "Installa": sospesa sopra il mini player */
 .instbar{position:fixed;left:10px;right:10px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:min(520px,calc(100% - 20px));margin-inline:auto;z-index:4;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:20px}
 .instbar img{width:40px;height:40px;border-radius:10px;flex:none}
@@ -461,7 +466,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .selecting .card.sel .art{outline:3px solid var(--accent);outline-offset:2px}
 .selecting .card.sel .art::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
 .selecting .card.add{opacity:.35;pointer-events:none}
-@media (prefers-reduced-motion: reduce){.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
+@media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
 <div class="navbar" id="navbar" aria-hidden="true">
@@ -1301,8 +1306,8 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
    .forEach(([k,fn])=>{try{navigator.mediaSession.setActionHandler(k,fn)}catch(e){}})}catch(e){}}
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
-function openNp(){sysHud(false);$('np').classList.add('open');clearTimeout(barT);barT=setTimeout(statusBar,540);$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){sysHud(true);$('np').classList.remove('open');clearTimeout(barT);statusBar();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},500);$('np').setAttribute('aria-hidden','true');loop()}
+function openNp(){sysHud(false);$('np').classList.add('open');clearTimeout(barT);barT=setTimeout(statusBar,470);$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
+function closeNp(){sysHud(true);$('np').classList.remove('open');clearTimeout(barT);statusBar();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1343,7 +1348,7 @@ window.addEventListener('resize',()=>drawWave());
   /* conta la velocità del dito quando lo stacchi: più è veloce il colpo, più è svelta la chiusura */
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;const v=e.timeStamp-s0.lt>80?0:s0.v,no=e.type==='touchcancel';
     const h=np.offsetHeight||800,close=!no&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
-    const ms=close?Math.round(Math.max(300,Math.min(420,(h-s0.dy)/Math.max(v,1.6)))):360;
+    const ms=close?Math.round(Math.max(260,Math.min(365,(h-s0.dy)/Math.max(v,1.8)))):320;
     np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
     clr=setTimeout(()=>{np.style.transition='';np.style.borderRadius='';statusBar()},ms+30)};
   np.addEventListener('touchend',end);np.addEventListener('touchcancel',end)})();
@@ -1406,9 +1411,9 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
     const w=big.offsetWidth+48,from=getComputedStyle(big),tf=from.transform==='none'?'translate3d(0,0,0)':from.transform,op=from.opacity,tx=new DOMMatrix(from.transform).m41,sg=d>0?-1:1;
     const g=big.cloneNode(true);g.removeAttribute('id');g.className='art big ghost';Object.assign(g.style,{left:big.offsetLeft+'px',top:big.offsetTop+'px',width:big.offsetWidth+'px',height:big.offsetHeight+'px',transform:tf,opacity:op});
     big.after(g);big.classList.remove('spring','swap','slide');big.classList.add('still');big.style.transform='';big.style.opacity='';paintArt(big,t);
-    const o={duration:440,easing:'cubic-bezier(.3,.7,.25,1)'};
+    const o={duration:385,easing:'cubic-bezier(.3,.7,.25,1)'};
     const out=g.animate([{transform:tf,opacity:op},{transform:`translate3d(${sg*w}px,0,0)`,opacity:.4}],{...o,fill:'forwards'}),inn=big.animate([{transform:`translate3d(${tx-sg*w}px,0,0) scale(${base})`},{transform:'translate3d(0,0,0) scale(1)'}],o);
-    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];free()}},560);
+    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];free()}},500);
     pend=()=>{artMoved=true;try{go()}finally{artMoved=false}};setTimeout(flush,45)};
   swipeable(big,{th:70,start:()=>{flush();settle();base=$('np').classList.contains('paused')?.88:1;big.classList.remove('spring','swap');big.classList.add('still')},move:dx=>{follow(dx);showZone(kind(dx),dx)},
     reset:()=>{springBack();showZone(null)},
@@ -1420,8 +1425,8 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
     go:goTrack});
   const mini=$('openNp');
   swipeable(mini,{th:50,move:dx=>{mini.style.transform=`translateX(${dx*.6}px)`;mini.style.opacity=String(Math.max(.3,1-Math.abs(dx)/300))},
-    reset:()=>{mini.style.transition='transform .32s cubic-bezier(.22,1,.36,1),opacity .32s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',340)},
-    go:d=>{mini.style.transition='transform .32s cubic-bezier(.22,1,.36,1),opacity .32s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',340);if(d>0)next(false);else{if(!jamIsGuest()&&audio.currentTime>3)audio.currentTime=0;prev()}}})})();
+    reset:()=>{mini.style.transition='transform .28s cubic-bezier(.22,1,.36,1),opacity .28s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',300)},
+    go:d=>{mini.style.transition='transform .28s cubic-bezier(.22,1,.36,1),opacity .28s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',300);if(d>0)next(false);else{if(!jamIsGuest()&&audio.currentTime>3)audio.currentTime=0;prev()}}})})();
 
 /* ================= modalità, timer, velocità, loop ================= */
 function saveModes(){ls.set('sp-modes',JSON.stringify({shuffle:S.shuffle,repeat:S.repeat,speed:S.speed}))}
@@ -1468,13 +1473,13 @@ function savePos(){if(!S.curId)return;const t=S.byId.get(S.curId);if(!t||t.demo)
   ls.set('sp-resume',JSON.stringify({id:S.curId,t:at,ctx:S.ctx.slice(0,2000),pos:S.pos,label:S.ctxLabel,up:S.up.slice(0,300),...(S.shuffle&&S.ctxBase?{base:S.ctxBase.slice(0,2000)}:{})}))}
 
 /* ================= fogli dal basso ================= */
-const SHEET_GAP=290;let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
-function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;if(!sh.classList.contains('show'))sh.scrollTop=0;/* un foglio nuovo parte dall'alto, non da dove si era fermato quello prima */
+const SHEET_GAP=255;let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
+function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');setUp=null;sh.classList.remove('set');$('sheetIn').classList.remove('nav');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;if(!sh.classList.contains('show'))sh.scrollTop=0;/* un foglio nuovo parte dall'alto, non da dove si era fermato quello prima */
   requestAnimationFrame(()=>{if(g!==sheetGen)return;sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
   const f=$('sheetIn').querySelector('input.field');if(f)setTimeout(()=>f.focus(),250)}
 function parkInputs(){['fileIn','dirIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
 function mountPickers(el){el.querySelectorAll('label[for]').forEach(l=>{const i=$(l.getAttribute('for'));if(!i)return;l.classList.add('pick');i.className='';l.appendChild(i)})}
-function closeSheet(ms){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},(typeof ms==='number'?ms:340)+20);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
+function closeSheet(ms){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},(typeof ms==='number'?ms:300)+20);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
 $('scrim').onclick=closeSheet;
 /* con un foglio o il brano aperto, se lì non c'è niente da scorrere l'iPhone farebbe scorrere la pagina dietro: la tengo ferma */
 ['sheet','scrim','np'].forEach(id=>{const el=$(id);let x=0,y=0,free=true;
@@ -1496,7 +1501,7 @@ $('scrim').onclick=closeSheet;
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;
     const v=e.timeStamp-s0.lt>90?0:s0.v,close=e.type!=='touchcancel'&&(s0.dy>Math.min(140,s0.h*.3)||(v>.45&&s0.dy>10));
     sh.classList.remove('drag');sc.classList.remove('drag');
-    const ms=close?Math.round(Math.max(240,Math.min(380,(s0.h-s0.dy)/Math.max(v,.8)))):420;
+    const ms=close?Math.round(Math.max(220,Math.min(330,(s0.h-s0.dy)/Math.max(v,.9)))):370;
     sh.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'cubic-bezier(.2,.9,.25,1.05)'}`;sc.style.transition=`opacity ${ms}ms linear`;
     sh.style.transform='';sc.style.opacity='';if(close)closeSheet(ms);
     setTimeout(()=>{sh.style.transition='';sc.style.transition=''},ms+30)};
@@ -1601,46 +1606,61 @@ const stor={est:'',pers:null,ok:false};
 async function storInfo(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();stor.est=`${fmtSize(e.usage||0)} usati${e.quota?' su circa '+fmtSize(e.quota)+' disponibili':''}`}}catch(e){}
   try{stor.pers=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}stor.ok=true}
 setTimeout(storInfo,2500);
-async function settingsSheet(){
+/* prima pagina corta, il resto in sottomenu. Dentro si torna indietro con la freccia o scorrendo dal bordo; page: main, svc (Dropbox e Drive), look, tabs, mem */
+const _svg=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SETI={look:_svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),mem:_svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6.5M9.5 11 12 13.5 14.5 11M10.5 18h3"/>'),dup:_svg('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>'),upd:_svg('<path d="M20 11.5a8 8 0 1 0-2.300 6.200M20 5.5v6h-6"/>'),go:_svg('<path d="m9 6 6 6-6 6"/>',18).replace('<svg','<svg class="set-go"'),back:_svg('<path d="m15 18-6-6 6-6"/>',24)};
+let setUp=null,setPage='main';
+async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   /* il calcolo dello spazio può essere lento: uso l'ultimo risultato e intanto lo aggiorno */
   const fresh=storInfo();if(!stor.ok)await Promise.race([fresh,new Promise(r=>setTimeout(r,60))]);const est=stor.est,pers=stor.pers;
   const seg=(key,vals)=>`<div class="segs" data-key="${key}">${vals.map(([v,l])=>`<button data-v="${v}" aria-pressed="${SET[key]===v}">${l}</button>`).join('')}</div>`;
   const mine=own().filter(t=>!isCloud(t)||t.offline);
-  const nDup=dupeCount();
-  openSheet(`<h2 class="sh-title">Impostazioni</h2>
-    <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${ICON.trash}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup?nDup:'nessuno'}</span></button></div>
-    <div class="opts"><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
-    <div class="sec">Dropbox</div>
-    ${dbxSettingsHTML()}
-    <div class="sec">Google Drive</div>
-    ${SET.gdRoot?'<p class="note" id="gdStatus">Controllo la connessione con Drive…</p>':''}
-    ${gdSettingsHTML()}
-    <div class="sec">Aspetto</div>
+  const nDup=page==='main'?dupeCount():0;
+  const go=(k,icon,label,hint,sub)=>`<button class="opt" data-go="${k}">${icon}<span class="lbl">${label}${sub?`<span class="s" style="display:block;margin-top:2px">${esc(sub)}</span>`:''}</span>${hint?`<span class="hint">${esc(hint)}</span>`:''}${SETI.go}</button>`;
+  const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot,svc=[onD&&'Dropbox',onG&&'Drive'].filter(Boolean).join(', ');
+  const P={
+  main:['Impostazioni',null,()=>`<div class="opts">${go('svc',ICON.cloud,'Servizi collegati',svc||'nessuno')}</div>
+    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede e cartelle')}${go('mem',SETI.mem,'Memoria del telefono',fmtSize(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
+    <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
+    <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
+  svc:['Servizi collegati','main',()=>`<div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>
+    ${onG||SET.dbxFolders.length?`<div class="opts"><button class="opt" id="svcNow">${SETI.upd}<span class="lbl">Aggiorna ora</span></button></div><p class="note">Il player cerca da solo i brani nuovi ogni volta che lo apri. Usa "Aggiorna ora" se non vuoi aspettare.</p>`:''}`],
+  dbx:['Dropbox','svc',()=>dbxSettingsHTML()],
+  gd:['Google Drive','svc',()=>(onG?'<p class="note" id="gdStatus">Controllo la connessione…</p>':'')+gdSettingsHTML()],
+  look:['Aspetto','main',()=>`<div class="sec">Tema</div>
     ${seg('theme',[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']])}
+    <div class="sec">Colore</div>
     <div class="swatches" role="group" aria-label="Colore">${Object.entries(ACCENTS).map(([k,c])=>`<button class="sw" data-acc="${k}" aria-label="${k}" aria-pressed="${SET.accent===k}" style="background:${c}"></button>`).join('')}</div>
-    <div class="sec">Schede in alto</div>
-    <div class="opts" id="tabSet"></div>
-    <p class="note">Accendi quelle che usi e trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>
     <div class="sec">Copertine</div>
     ${seg('coverStyle',[['grafite','Grafite'],['classica','Classica'],['tinta','Colori']])}
-    <p class="note">Se nella cartella c'è un'immagine (per esempio cover.jpg) diventa la copertina di tutti i brani della cartella. Puoi sempre cambiarla dal menu ··· di un brano o di una cartella.</p>
-    <div class="sec">Ascolto veloce</div>
+    <p class="note">Puoi cambiare la copertina di un brano o di una cartella dal suo menu ···. Un'immagine messa nella cartella (per esempio cover.jpg) vale per tutti i suoi brani.</p>`],
+  tabs:['Schede e cartelle','main',()=>`<div class="sec">Schede in alto</div>
+    <div class="opts" id="tabSet"></div>
+    <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>
+    ${onG?`<div class="sec">Cartelle</div><div class="opts"><div class="opt"><span class="lbl">Cartelle per anno<span class="s" style="display:block;margin-top:2px;white-space:normal">Per i brani di Drive. LA FLARE, Scartati e Da riprendere restano come sono</span></span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per anno"></button></div></div>`:''}`],
+  mem:['Memoria del telefono','main',()=>`<div class="sec">Brani pronti</div>
     <div class="segs" id="cacheSeg">${CACHE_OPTS.map(([v,l])=>`<button data-mb="${v}" aria-pressed="${(SET.cacheMB==null?1024:SET.cacheMB)===v}">${l}</button>`).join('')}</div>
-    <div class="opts"><div class="opt"><span class="lbl">Brani pronti sul telefono<span class="s" style="display:block;margin-top:2px">${Object.keys(cacheIdx).length} brani · ${fmtSize(cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
-    <p class="note">È una memoria temporanea: il player ci tiene i brani che hai ascoltato e i 4 successivi, così partono subito. Non supera mai il limite scelto qui sopra: quando è piena toglie da solo quelli che non ascolti da più tempo. I file su Drive e Dropbox non vengono toccati.</p>
-    <div class="sec">Spazio sul telefono</div>
-    <div class="opts"><div class="opt"><span class="lbl">${mine.length} ${mine.length===1?'brano':'brani'} · ${fmtSize(mine.reduce((s,t)=>s+(t.size||0),0))}${est?`<span class="s" style="display:block;margin-top:2px">${esc(est)}</span>`:''}</span></div>
-      ${pers===false?`<button class="opt" id="persist"><span class="lbl">Proteggi i brani dalla pulizia automatica</span></button>`:pers?`<div class="opt"><span class="lbl">Brani protetti dalla pulizia automatica</span><span aria-hidden="true">✓</span></div>`:''}</div>
-    <p class="note">Su iPhone aggiungi il player alla schermata Home (Condividi › Aggiungi a Home): così i brani restano salvati in modo stabile.</p>
-    ${!isApp()&&(instEvt||!IOS)?`<div class="opts"><button class="opt" id="instBtn"><img src="icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button></div>`:''}
-    <div class="opts"><button class="opt" id="updBtn"><span class="lbl">Controlla aggiornamenti</span><span class="hint">versione ${APP_TXT}</span></button></div>
-    ${mine.length?`<div class="sec">Dati</div><div class="opts"><button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal player</span></button></div><p class="note">Cancella solo le copie salvate sul telefono. I file su iCloud e su Dropbox non vengono toccati.</p>`:''}`,
-  el=>{el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
+    <div class="opts"><div class="opt"><span class="lbl">Occupati adesso<span class="s" style="display:block;margin-top:2px">${Object.keys(cacheIdx).length} brani · ${fmtSize(cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
+    <p class="note">I brani che hai ascoltato e i 4 successivi restano pronti e partono subito. Quando si arriva al limite, il player toglie da solo quelli che non ascolti da più tempo.</p>
+    <div class="sec">Brani salvati</div>
+    <div class="opts">${onD||onG?`<div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>`:''}
+      <div class="opt"><span class="lbl">Salvati sul telefono<span class="s" style="display:block;margin-top:2px">${mine.length} ${mine.length===1?'brano':'brani'} · ${fmtSize(mine.reduce((s,t)=>s+(t.size||0),0))}</span></span></div>
+      ${pers===false?`<button class="opt" id="persist"><span class="lbl">Proteggi i brani dalla pulizia automatica</span></button>`:pers?`<div class="opt"><span class="lbl">Protetti dalla pulizia automatica</span><span aria-hidden="true">✓</span></div>`:''}
+      ${mine.length?`<button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal telefono</span></button>`:''}</div>
+    <p class="note">${est?'In tutto il player occupa '+esc(est.replace(' usati',''))+'. ':''}I file su Drive e Dropbox non vengono mai toccati.</p>`]};
+  const[title,up,body]=P[page],home=page==='main';
+  openSheet(home?`<h2 class="sh-title">${title}</h2>${body()}`:`<button class="set-h" data-go="${up}" data-dir="-1" aria-label="Indietro a ${P[up][0]}">${SETI.back}<h2 class="sh-title">${title}</h2></button>${body()}`,
+  el=>{const sh=$('sheet');sh.classList.add('set');setUp=up;setPage=page;if(dir){sh.scrollTop=0;el.style.setProperty('--sx',dir*26+'px');el.classList.remove('nav');void el.offsetWidth;el.classList.add('nav')}else el.classList.remove('nav');
+    el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>settingsSheet(b.dataset.go,+b.dataset.dir||1));
+    const on=(q,f)=>{const b=el.querySelector(q);if(b)b.onclick=f};
+    on('#svcNow',()=>{closeSheet();if(SET.gdRoot)gdSync(true);if(SET.dbxFolders.length)dbxSync(true)});
+    on('#tgKeep',e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()});
+    el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SET.accent=b.dataset.acc;saveSet();applySettings();el.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
-    const p=el.querySelector('#persist');if(p)p.onclick=async()=>{let ok=false;try{ok=await navigator.storage.persist()}catch(e){}toast(ok?'Brani protetti':'Il browser non lo permette qui: aggiungi il player alla schermata Home');if(ok){stor.pers=true;settingsSheet()}};
-    tabSettings(el.querySelector('#tabSet'));el.querySelector('#setTrash').onclick=()=>{closeSheet();setTimeout(trashSheet,SHEET_GAP)};dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};
-    const gst=el.querySelector('#gdStatus');if(gst){const t=S.tracks.find(x=>x.src==='gd');const t0=Date.now();
-      (t?fetch(gdUrl(t),{headers:{Range:'bytes=0-1'}}).then(r=>{if(!r.ok&&r.status!==206)throw 0}):Promise.reject()).then(()=>{gst.textContent=`Drive risponde (${Date.now()-t0} ms): i brani si preparano normalmente.`},()=>{gst.textContent=t&&t.gdLink?'Drive al momento non risponde: riprova tra poco.':t?'Drive al momento non risponde da questa rete (blocco temporaneo di Google). Con i dati mobili dovrebbe funzionare; il blocco passa da solo.':''})}
+    const p=el.querySelector('#persist');if(p)p.onclick=async()=>{let ok=false;try{ok=await navigator.storage.persist()}catch(e){}toast(ok?'Brani protetti':'Il browser non lo permette qui: aggiungi il player alla schermata Home');if(ok){stor.pers=true;settingsSheet('mem')}};
+    {const b=el.querySelector('#tabSet');if(b)tabSettings(b)}on('#setTrash',()=>{closeSheet();setTimeout(trashSheet,SHEET_GAP)});dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};
+    const gst=el.querySelector('#gdStatus');if(gst){const t=S.tracks.find(x=>x.src==='gd');
+      (t?fetch(gdUrl(t),{headers:{Range:'bytes=0-1'}}).then(r=>{if(!r.ok&&r.status!==206)throw 0}):Promise.reject()).then(()=>{gst.textContent='Collegato, funziona tutto.'},()=>{gst.textContent=t&&t.gdLink?'Drive al momento non risponde: riprova tra poco.':t?'Drive al momento non risponde da questa rete (blocco temporaneo di Google). Con i dati mobili dovrebbe funzionare; il blocco passa da solo.':''})}
     el.querySelectorAll('#cacheSeg button').forEach(b=>b.onclick=async()=>{SET.cacheMB=+b.dataset.mb;saveSet();el.querySelectorAll('#cacheSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));await cacheTrim();if(SET.cacheMB)preloadNext()});
     const cc=el.querySelector('#cacheClr');if(cc)cc.onclick=async()=>{for(const k of Object.keys(cacheIdx))await cacheDel(k);closeSheet();toast('Memoria svuotata')};
     const dd=el.querySelector('#dedupe');if(dd)dd.onclick=()=>{closeSheet();dedupe(false)};
@@ -1991,20 +2011,15 @@ function gdSettingsHTML(){if(!GD_KEY)return'<p class="note">Google Drive non è 
   if(!SET.gdRoot)return`<div class="opts"><button class="opt" id="gdGo">${ICON.cloud}<span class="lbl">Collega una cartella</span></button></div>`;
   const link=REDIR+'?gd='+SET.gdRoot.id;
   return`<div class="opts"><div class="opt"><span class="lbl">Cartella<span class="s" style="display:block;margin-top:2px">${esc(SET.gdRoot.name)}</span></span></div>
-    <button class="opt" id="gdNow"><span class="lbl">Aggiorna ora</span></button>
     ${gdPriv()?`<button class="opt" id="gdShare">${ICON.share}<span class="lbl">Salva dal menu Condividi</span><span class="hint">WhatsApp, AirDrop</span></button>`:`<button class="opt" id="gdLink">${ICON.share}<span class="lbl">Invia il player con i brani</span><span class="hint">per il tuo amico</span></button>`}
     <button class="opt" id="gdChange"><span class="lbl">Cambia cartella</span></button>
-    <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep2" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>
-    <div class="opt"><span class="lbl">Cartelle per anno<span class="s" style="display:block;margin-top:2px;white-space:normal">Raggruppa i brani di Drive per anno; LA FLARE, Scartati e Da riprendere restano come sono. Spento, tornano le cartelle di Drive</span></span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per anno"></button></div>
     <button class="opt danger" id="gdOff"><span class="lbl">Scollega Google Drive</span></button></div>
-    <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso. Quelli salvati dal player o dal menu Condividi vanno nella cartella Studio Player su Google Drive.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
+    <p class="note">${gdPriv()?'I brani li vedi solo tu. Quelli che salvi dal player o dal menu Condividi vanno nella cartella Studio Player su Google Drive.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
 function gdSettingsMount(el){const g=k=>el.querySelector(k);
   if(g('#gdGo'))g('#gdGo').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,SHEET_GAP)};
   if(g('#gdChange'))g('#gdChange').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,SHEET_GAP)};
   if(g('#gdShare'))g('#gdShare').onclick=()=>{closeSheet();setTimeout(gdShareSheet,SHEET_GAP)};
-  if(g('#gdNow'))g('#gdNow').onclick=()=>{closeSheet();gdSync(true)};
   if(g('#tgSea'))g('#tgSea').onclick=async e=>{const b=e.currentTarget;SET.seasons=!seasonsOn();saveSet();b.setAttribute('aria-checked',String(SET.seasons));const ch=placeAll();S.nav=[];if(S.tab==='folder'&&!lib().some(t=>t.folder===S.folder)){S.tab=homeTab('folders');S.folder=null}render();if(S.curId)updateNow();for(const t of ch)await saveTrack(t)};
-  if(g('#tgKeep2'))g('#tgKeep2').onclick=e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()};
   if(g('#gdLink'))g('#gdLink').onclick=async()=>{const link=REDIR+'?gd='+SET.gdRoot.id;
     try{if(navigator.share){await navigator.share({title:'Studio Player',text:'Ascolta i nostri pezzi',url:link});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(link);toast('Link copiato')}catch(e){toast(link,6000)}};
@@ -2161,11 +2176,9 @@ function dbxSettingsHTML(){if(!DBX_KEY)return'<p class="note">Dropbox non è anc
       <button class="opt danger" data-off="${ai}"><span class="lbl">Scollega questo account</span></button></div>`}).join('');
   return blocks+`<div class="opts">
     <button class="opt" id="dbxMore">${ICON.cloud}<span class="lbl">Collega un altro account Dropbox</span></button>
-    ${SET.dbxFolders.length?`<button class="opt" id="dbxNow"><span class="lbl">Aggiorna ora</span></button>`:''}
     ${!SYNC.off&&syncHome()?`<div class="opt"><span class="lbl">Sincronizzazione<span class="s" id="syncSt" style="display:block;margin-top:2px;white-space:normal">${esc(syncStatus())}</span></span><button class="acc" id="syncNow" style="font-size:15px">Sincronizza</button></div>`:''}
-    ${SYNC.off?`<button class="opt" id="syncFix"><span class="lbl">Preferiti e playlist restano solo su questo dispositivo<span class="s" style="display:block;margin-top:2px;white-space:normal">${SYNC.off==='scope'?'Serve un permesso in più su Dropbox: tocca per vedere come':'La cartella Dropbox è in sola lettura o piena'}</span></span></button>`:''}
-    <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div></div>
-    <p class="note">Puoi aggiungere più cartelle dallo stesso account e collegare altri account Dropbox: i brani finiscono tutti nella stessa libreria. Per un altro account Dropbox ti chiede di accedere di nuovo: entra con l'altro account.</p>`}
+    ${SYNC.off?`<button class="opt" id="syncFix"><span class="lbl">Preferiti e playlist restano solo su questo dispositivo<span class="s" style="display:block;margin-top:2px;white-space:normal">${SYNC.off==='scope'?'Serve un permesso in più su Dropbox: tocca per vedere come':'La cartella Dropbox è in sola lettura o piena'}</span></span></button>`:''}</div>
+    <p class="note">I brani di tutte le cartelle e di tutti gli account finiscono nella stessa libreria.</p>`}
 async function dbxRemoveFolder(f){SET.dbxFolders=SET.dbxFolders.filter(x=>x!==f);saveSet();const k=fkey(f);
   const left=SET.dbxFolders.some(x=>x.acct===f.acct);
   await removeTracks(S.tracks.filter(t=>t.src==='dbx'&&(t.root===k||(!t.root&&!left&&acctFor(t)&&acctFor(t).id===f.acct))).map(t=>t.id),true)}
@@ -2177,10 +2190,8 @@ function dbxSettingsMount(el){const g=k=>el.querySelector(k);
   el.querySelectorAll('[data-rmf]').forEach(b=>b.onclick=async()=>{const f=SET.dbxFolders[+b.dataset.rmf];if(!f)return;
     if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Sicuro?';return}
     closeSheet();await dbxRemoveFolder(f);toast(`Cartella "${f.name}" tolta dal player`)});
-  if(g('#dbxNow'))g('#dbxNow').onclick=()=>{closeSheet();dbxSync(true)};
   if(g('#syncNow'))g('#syncNow').onclick=async e=>{const b=e.currentTarget,st=g('#syncSt');b.disabled=true;st.textContent='Sincronizzo…';await syncCheck();SYNC.dirty=true;await syncPush();render();if(S.curId)updateNow();if(st.isConnected)st.textContent=syncStatus();b.disabled=false};
   if(g('#syncFix'))g('#syncFix').onclick=()=>{if(SYNC.off==='scope'){closeSheet();setTimeout(dbxScopeSheet,SHEET_GAP)}};
-  if(g('#tgKeep'))g('#tgKeep').onclick=e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()};
   el.querySelectorAll('[data-off]').forEach(off=>off.onclick=async()=>{const ac=accts[+off.dataset.off];if(!ac)return;
     if(!off.dataset.armed){off.dataset.armed='1';off.querySelector('.lbl').textContent='Tocca di nuovo: i brani di questo account spariscono dal player';return}
     closeSheet();if(ac.refresh){try{await dbxFetch(ac,'https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST'})}catch(e){}}
@@ -2587,10 +2598,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=109;
+const APP_NUM=110;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224173224';
+const APP_VER='20261224175907';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2668,7 +2679,7 @@ $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const
 (()=>{const W=document.querySelector('.wrap'),N=$('np'),EDGE=30;let st=null,busy=false;
   const kind=()=>$('sheet').classList.contains('show')?'sheet':N.classList.contains('open')?'np':S.sel?'sel':S.tab==='folder'||S.tab==='playlist'?'sub':null;
   const elOf=k=>k==='np'?N:k==='sub'?W:null;
-  const back=s0=>{const el=elOf(s0.k);if(!el||s0.dir!=='h')return;el.style.transition='transform .38s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{if(busy)return;el.style.transition='';if(el===N){N.classList.remove('drag');statusBar()}},390)};
+  const back=s0=>{const el=elOf(s0.k);if(!el||s0.dir!=='h')return;el.style.transition='transform .33s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{if(busy)return;el.style.transition='';if(el===N){N.classList.remove('drag');statusBar()}},340)};
   document.addEventListener('touchstart',e=>{if(st){const s0=st;st=null;back(s0)}const k=kind();if(!k||busy||e.touches.length>1)return;
     const t=e.touches[0],T=e.target;if(T.closest('input,textarea,.scrub,.scanbox'))return;
     const edge=t.clientX<=EDGE;if(!edge&&!(k==='sub'&&T.closest('.wrap')&&!T.closest('.row')))return;
@@ -2679,9 +2690,9 @@ $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const
     st.dx=Math.max(0,dx);const el=elOf(st.k);if(el)el.style.transform=`translateX(${st.dx}px)`},{capture:true,passive:true});
   const end=e=>{if(!st)return;const s0=st;st=null;if(s0.dir!=='h')return;const v=e.timeStamp-s0.lt>90?0:s0.v;
     if(e.type==='touchcancel'||!(s0.dx>90||(v>.4&&s0.dx>30))||kind()!==s0.k){back(s0);return}
-    if(s0.k==='sheet'){closeSheet();return}if(s0.k==='sel'){selEnd();return}
-    const el=elOf(s0.k);busy=true;el.style.transition='transform .3s cubic-bezier(.3,.5,.3,1)';el.style.transform='translateX(100%)';
-    setTimeout(()=>{el.style.transition='none';if(el===N){N.classList.remove('drag');closeNp()}else goBack();el.style.transform='';void el.offsetWidth;el.style.transition='';busy=false},310)};
+    if(s0.k==='sheet'){if(setUp)settingsSheet(setUp,-1);else closeSheet();return}if(s0.k==='sel'){selEnd();return}
+    const el=elOf(s0.k);busy=true;el.style.transition='transform .26s cubic-bezier(.3,.5,.3,1)';el.style.transform='translateX(100%)';
+    setTimeout(()=>{el.style.transition='none';if(el===N){N.classList.remove('drag');closeNp()}else goBack();el.style.transform='';void el.offsetWidth;el.style.transition='';busy=false},270)};
   document.addEventListener('touchend',end,{capture:true,passive:true});document.addEventListener('touchcancel',end,{capture:true,passive:true})})();
 
 /* ================= app da installare (computer, Android) ================= */
