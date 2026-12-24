@@ -421,6 +421,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .big.ghost{position:absolute;margin:0;pointer-events:none;transition:none}
 .big{transition:transform .5s var(--ios)}
 .row.in,.card.in{animation:rowIn .4s var(--ios) both}
+/* cambio scheda: il contenuto scivola appena, dal lato giusto, e la pillola scorre sotto il nome */
+.row.in.tb,.card.in.tb{animation:rowIn .24s var(--ios) both}
+.seg{position:relative}.seg button{position:relative}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:13px;background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);transform:translateX(calc(var(--i,0)*100%));transition:transform .26s var(--ios)}
+.seg button[aria-selected="true"]{background:none;box-shadow:none}.seg button{transition:color .2s}
 /* barra "Installa": sospesa sopra il mini player */
 .instbar{position:fixed;left:10px;right:10px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:min(520px,calc(100% - 20px));margin-inline:auto;z-index:4;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:20px}
 .instbar img{width:40px;height:40px;border-radius:10px;flex:none}
@@ -450,7 +455,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .selecting .card.sel .art{outline:3px solid var(--accent);outline-offset:2px}
 .selecting .card.sel .art::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
 .selecting .card.add{opacity:.35;pointer-events:none}
-@media (prefers-reduced-motion: reduce){.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
+@media (prefers-reduced-motion: reduce){.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
 <div class="navbar" id="navbar" aria-hidden="true">
@@ -953,6 +958,7 @@ function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab
   if(inPl&&(!plGet()[S.pl]||plGet()[S.pl].del)){S.tab=homeTab('playlists');S.pl=null;return render()}
   const view=S.tab+'|'+(S.folder||'')+'|'+(S.pl||'')+'|'+SET.sort;const animate=view!==lastView;lastView=view;
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab||(inFolder&&b.dataset.tab==='folders')||(inPl&&b.dataset.tab==='playlists'))));
+  $('seg').style.setProperty('--n',tabs.length);$('seg').style.setProperty('--i',Math.max(0,tabs.indexOf(inFolder?'folders':inPl?'playlists':S.tab)));
   $('seg').hidden=sub||tabs.length<2;$('back').hidden=!sub;$('folderMore').hidden=!sub;$('backL').textContent=backLabel();$('sortBtn').hidden=inPl;
   $('h1').textContent=inFolder?lastSeg(S.folder):inPl?plGet()[S.pl].name:S.tab==='favs'?'Preferiti':S.tab==='folders'?'Cartelle':S.tab==='playlists'?'Playlist':'Libreria';$('navT').textContent=$('h1').textContent;$('navBack').hidden=!sub;
   $('sortL').textContent=SORTS[SET.sort];
@@ -991,10 +997,11 @@ function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab
   let at=L.firstChild;for(const e of rows){if(e===at)at=at.nextSibling;else L.insertBefore(e,at)}
   rows.forEach(rowState);if(animate)enter(rows);paintSel()}
 /* entrata morbida: solo gli elementi che si vedono, non tutta la lista */
-let enterDir=0,noEnter=false;
-function enter(els){if(noEnter){els.slice(0,14).forEach(e=>e.classList.remove('in'));return}const d=enterDir;enterDir=0;const y=$('list').hidden?$('grid').getBoundingClientRect().top:$('list').getBoundingClientRect().top;if(y<0)els=els.filter(e=>e.getBoundingClientRect().bottom>0&&e.getBoundingClientRect().top<innerHeight);
+let enterDir=0,tabDir=0;
+function enter(els){if(tabDir){const v=els.slice(0,14);v.forEach(e=>{e.classList.remove('in','tb');e.style.setProperty('--ex',tabDir*18+'px');e.style.setProperty('--ey','0px');e.style.animationDelay=''});void document.body.offsetWidth;v.forEach(e=>e.classList.add('in','tb'));return}
+  els.slice(0,14).forEach(e=>e.classList.remove('tb'));const d=enterDir;enterDir=0;const y=$('list').hidden?$('grid').getBoundingClientRect().top:$('list').getBoundingClientRect().top;if(y<0)els=els.filter(e=>e.getBoundingClientRect().bottom>0&&e.getBoundingClientRect().top<innerHeight);
   els.slice(0,14).forEach((e,i)=>{e.classList.remove('in');e.style.setProperty('--ex',d*26+'px');e.style.setProperty('--ey',d?'0px':'8px');e.style.animationDelay=i*(d?8:14)+'ms'});void document.body.offsetWidth;els.slice(0,14).forEach(e=>e.classList.add('in'))}
-document.addEventListener('animationend',e=>{if(e.animationName==='rowIn'&&e.target.classList.contains('in')){e.target.classList.remove('in');e.target.style.animationDelay='';e.target.style.removeProperty('--ex');e.target.style.removeProperty('--ey')}});
+document.addEventListener('animationend',e=>{if(e.animationName==='rowIn'&&e.target.classList.contains('in')){e.target.classList.remove('in','tb');e.target.style.animationDelay='';e.target.style.removeProperty('--ex');e.target.style.removeProperty('--ey')}});
 /* riga del brano che suona: colore e barrette */
 function rowState(e){const on=e.dataset.id===S.curId;if(!S.sel&&e.classList.contains('sel')){e.classList.remove('sel');e.removeAttribute('aria-pressed')}
   if(!on&&!e._on)return;e._on=on;e.classList.toggle('playing',on);e.classList.toggle('paused',on&&audio.paused);
@@ -2430,8 +2437,8 @@ $('jamPill').onclick=()=>{if(jamIsGuest()&&jam.needTap){jam.needTap=false;jamUI(
   jamSheet()};
 
 /* ================= eventi ================= */
-/* le schede rispondono appena si appoggia il dito e il contenuto compare subito, senza dissolvenza */
-const goTab=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const k=b.dataset.tab;if(k===S.tab){if(e.type==='click'&&window.scrollY)window.scrollTo(0,0);return}noEnter=true;S.nav=[];S.tab=k;S.folder=null;S.pl=null;render();noEnter=false;window.scrollTo(0,0)};
+/* le schede rispondono appena si appoggia il dito, con un'animazione breve verso il lato della scheda scelta */
+const goTab=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const k=b.dataset.tab;if(k===S.tab){if(e.type==='click'&&window.scrollY)window.scrollTo(0,0);return}{const o=tabsOn();tabDir=o.indexOf(k)<o.indexOf(S.tab)?-1:1}S.nav=[];S.tab=k;S.folder=null;S.pl=null;render();tabDir=0;window.scrollTo(0,0)};
 $('seg').addEventListener('pointerdown',e=>{if(e.button===0&&e.isPrimary!==false)goTab(e)});$('seg').onclick=goTab;
 $('navSet').onclick=settingsSheet;$('navAdd').onclick=addSheet;$('navBack').onclick=()=>$('back').click();
 (()=>{const nb=$('navbar');let on=false;const upd=()=>{const v=window.scrollY>70;if(v!==on){on=v;nb.classList.toggle('show',v);nb.setAttribute('aria-hidden',String(!v))}};
@@ -2502,7 +2509,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224124448';
+const APP_VER='20261224124752';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
