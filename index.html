@@ -173,7 +173,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .swrip{position:fixed;overflow:hidden;pointer-events:none;z-index:59}
 .swrip i{position:absolute;top:50%;width:150%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.42),rgba(255,255,255,0) 68%);transform:translate(-50%,-50%) scale(0);animation:swRip .7s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes swRip{60%{opacity:1}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
-.big.spring{transition:transform .58s cubic-bezier(.34,1.56,.64,1),opacity .3s ease}
+.big.spring{transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .3s ease}
 html,body{touch-action:manipulation;overflow-x:hidden;max-width:100%}
 body{overflow-x:clip}
 .list,.wrap{overflow-x:clip}
@@ -420,6 +420,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 @media (min-height:760px){.np-main{gap:24px}}
 .big.ghost{position:absolute;margin:0;pointer-events:none;transition:none}
 .big{transition:transform .5s var(--ios)}
+/* sotto il dito e durante il cambio brano la copertina non deve avere transizioni sue: resterebbe indietro e poi tornerebbe */
+.big.still{transition:none!important}
 .row.in,.card.in{animation:rowIn .4s var(--ios) both}
 /* cambio scheda: il contenuto scivola appena, dal lato giusto, e la pillola scorre sotto il nome */
 .row.in.tb,.card.in.tb{animation:rowIn .24s var(--ios) both}
@@ -1313,12 +1315,12 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
   /* il cambio brano arriva solo trascinando oltre il 60% della copertina: tutto il resto sono ±5 secondi */
   const FULL=()=>Math.max(170,big.clientWidth*.6),SMALL=22;
   const kind=(dx)=>{const a=Math.abs(dx);return a>=FULL()?'track':a>=SMALL?'seek':null};
-  let fx=0,fraf=0;
+  let fx=0,fraf=0,base=1;/* in pausa la copertina è più piccola: il trascinamento parte da lì */
   const drawFollow=()=>{fraf=0;const dx=fx,F=FULL(),a=Math.abs(dx),sg=Math.sign(dx);const tx=a<F?dx*.85:sg*(F*.85+(a-F)*.55);
-    big.style.transform=`translate3d(${tx}px,0,0) rotate(${tx/55}deg) scale(${Math.max(.94,1-Math.abs(tx)/2200)})`;big.style.opacity=a<F?'':String(Math.max(.55,1-(a-F)/300))};
+    big.style.transform=`translate3d(${tx}px,0,0) rotate(${tx/55}deg) scale(${base*Math.max(.94,1-Math.abs(tx)/2200)})`;big.style.opacity=a<F?'':String(Math.max(.55,1-(a-F)/300))};
   const follow=dx=>{fx=dx;if(!fraf)fraf=requestAnimationFrame(drawFollow)};
   const stopFollow=()=>{cancelAnimationFrame(fraf);fraf=0};
-  const springBack=()=>{stopFollow();big.classList.add('spring');big.style.transform='';big.style.opacity='';setTimeout(()=>big.classList.remove('spring'),620)};
+  const springBack=()=>{stopFollow();big.classList.remove('still');big.classList.add('spring');big.style.transform='';big.style.opacity='';setTimeout(()=>big.classList.remove('spring'),620)};
   /* più scorrimenti di fila si sommano (+5, +10, +15…) partendo dal punto già scelto, non da dove l'audio è arrivato */
   const acc={sum:0,base:0,at:0};
   const seekBy=s=>{if(!audio.src||audio.readyState<1){toast('Fai partire il brano per spostarti');return 0}const d=audio.duration||0,now=performance.now();
@@ -1328,7 +1330,8 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
      l'inizio del movimento, così il lavoro di caricamento non lo fa scattare */
   let pend=null,moving=[];
   const flush=()=>{const f=pend;pend=null;if(f)f()};
-  const settle=()=>{moving.forEach(a=>{try{a.finish()}catch(e){}});moving=[];big.style.transition=''};
+  const settle=()=>{moving.forEach(a=>{try{a.finish()}catch(e){}});moving=[]};
+  const free=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!moving.length&&!gest)big.classList.remove('still')}));
   const goTrack=d=>{flush();settle();
     const id=jamIsGuest()?null:d>0?upcoming(1)[0]:S.ctx[prevPos()],t=id&&S.byId.get(id);
     const go=()=>{if(d>0)next(false);else if(jamIsGuest())prev();else if(prevPos()>=0){S.pos=prevPos();load(S.ctx[S.pos],true)}else{holdSeek(0);audio.currentTime=0}};
@@ -1336,13 +1339,12 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
     if(fraf){stopFollow();drawFollow()}
     const w=big.offsetWidth+48,from=getComputedStyle(big),tf=from.transform==='none'?'translate3d(0,0,0)':from.transform,op=from.opacity,tx=new DOMMatrix(from.transform).m41,sg=d>0?-1:1;
     const g=big.cloneNode(true);g.removeAttribute('id');g.className='art big ghost';Object.assign(g.style,{left:big.offsetLeft+'px',top:big.offsetTop+'px',width:big.offsetWidth+'px',height:big.offsetHeight+'px',transform:tf,opacity:op});
-    big.after(g);big.classList.remove('spring','swap','slide');big.style.transition='none';big.style.transform='';big.style.opacity='';paintArt(big,t);
+    big.after(g);big.classList.remove('spring','swap','slide');big.classList.add('still');big.style.transform='';big.style.opacity='';paintArt(big,t);
     const o={duration:340,easing:'cubic-bezier(.25,.8,.3,1)'};
-    const out=g.animate([{transform:tf,opacity:op},{transform:`translate3d(${sg*w}px,0,0)`,opacity:.4}],{...o,fill:'forwards'}),inn=big.animate([{transform:`translate3d(${tx-sg*w}px,0,0)`},{transform:'translate3d(0,0,0)'}],o);
-    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();inn.onfinish=()=>{big.style.transition=''};
-    setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];big.style.transition=''}},460);
+    const out=g.animate([{transform:tf,opacity:op},{transform:`translate3d(${sg*w}px,0,0)`,opacity:.4}],{...o,fill:'forwards'}),inn=big.animate([{transform:`translate3d(${tx-sg*w}px,0,0) scale(${base})`},{transform:'translate3d(0,0,0) scale(1)'}],o);
+    moving=[out,inn];out.onfinish=()=>g.remove();out.oncancel=()=>g.remove();setTimeout(()=>{g.remove();if(moving[1]===inn){moving=[];free()}},460);
     pend=()=>{artMoved=true;try{go()}finally{artMoved=false}};setTimeout(flush,45)};
-  swipeable(big,{th:70,start:()=>{flush();settle()},move:dx=>{big.classList.remove('spring');follow(dx);showZone(kind(dx),dx)},
+  swipeable(big,{th:70,start:()=>{flush();settle();base=$('np').classList.contains('paused')?.88:1;big.classList.remove('spring','swap');big.classList.add('still')},move:dx=>{follow(dx);showZone(kind(dx),dx)},
     reset:()=>{springBack();showZone(null)},
     end:(dx)=>{const k=kind(dx);if(k==='track'){showZone(null);goTrack(dx<0?1:-1);return}
       springBack();if(k!=='seek'){showZone(null);return}
@@ -1560,7 +1562,7 @@ async function settingsSheet(){
       ${pers===false?`<button class="opt" id="persist"><span class="lbl">Proteggi i brani dalla pulizia automatica</span></button>`:pers?`<div class="opt"><span class="lbl">Brani protetti dalla pulizia automatica</span><span aria-hidden="true">✓</span></div>`:''}</div>
     <p class="note">Su iPhone aggiungi il player alla schermata Home (Condividi › Aggiungi a Home): così i brani restano salvati in modo stabile.</p>
     ${!isApp()&&(instEvt||!IOS)?`<div class="opts"><button class="opt" id="instBtn"><img src="icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button></div>`:''}
-    <div class="opts"><button class="opt" id="updBtn"><span class="lbl">Controlla aggiornamenti</span><span class="hint">versione ${APP_VER.slice(6,8)}/${APP_VER.slice(4,6)}</span></button></div>
+    <div class="opts"><button class="opt" id="updBtn"><span class="lbl">Controlla aggiornamenti</span><span class="hint">versione ${APP_NUM}</span></button></div>
     ${mine.length?`<div class="sec">Dati</div><div class="opts"><button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal player</span></button></div><p class="note">Cancella solo le copie salvate sul telefono. I file su iCloud e su Dropbox non vengono toccati.</p>`:''}`,
   el=>{el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SET.accent=b.dataset.acc;saveSet();applySettings();el.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -2507,7 +2509,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224125116';
+/* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
+const APP_NUM=96;
+const APP_VER='20261224140911';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2629,6 +2633,7 @@ function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document
   /* ora Dropbox vince sui doppioni: i brani Dropbox nascosti come doppioni di Drive tornano visibili (una volta sola) */
   if(SET.uiV!==4){SET.uiV=4;if(!SET.coverStyle||SET.coverStyle==='classica')SET.coverStyle='grafite';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
   if(SET.dedupeV!==2){SET.dedupeV=2;saveSet();const h=hiddenIds();if(h.some(x=>String(x).startsWith('dbx:')))ls.set('sp-hidden',JSON.stringify(h.filter(x=>!String(x).startsWith('dbx:'))))}
+  {const o=+ls.get('sp-num')||0;if(o!==APP_NUM){ls.set('sp-num',String(APP_NUM));if(own().length)setTimeout(()=>toast('Player aggiornato: versione '+APP_NUM,2500),900)}}
   await syncLoad();
   jamBoot();
   await gdBoot();
