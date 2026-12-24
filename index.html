@@ -698,15 +698,18 @@ const MIME={wav:'audio/wav',wave:'audio/wav',aif:'audio/aiff',aiff:'audio/aiff',
 const clean=n=>n.replace(/\.[^.]+$/,'').replace(/_/g,' ').replace(/\s+/g,' ').trim()||n;
 const dirOf=p=>{const a=(p||'').split('/');a.pop();return a.join('/')};
 const lastSeg=p=>(p||'').split('/').filter(Boolean).pop()||p;
-/* Season: i brani di Google Drive si raggruppano per anno. I file restano dove sono: t.f0 è la cartella vera, t.folder quella mostrata.
-   Fuori da questi anni il brano sta fuori cartella (t.folder vuoto) e al posto del nome si legge l'anno. Dropbox tiene le sue cartelle */
-const SEASONS=[[2020,2021,'Season 1'],[2022,2023,'Season 2'],[2024,2025,'Season 3']];
+/* Cartelle per anno: i brani di Google Drive si raggruppano per anno. I file restano dove sono: t.f0 è la cartella vera, t.folder quella mostrata.
+   LA FLARE, Scartati e Da riprendere non si toccano mai; Dropbox tiene tutte le sue cartelle */
 const seasonsOn=()=>SET.seasons==null?gdPriv():!!SET.seasons;
+const KEEP_DIR=/la[\s_-]*flare|scartat|riprend/i;
 const yearOf=t=>t.added>1e6?new Date(t.added).getFullYear():0;
-function placeOf(t){const f=t.f0==null?t.folder:t.f0;if(t.src!=='gd'||!seasonsOn()||/la[\s_-]*flare/i.test(f))return f;/* le cartelle LA FLARE non si toccano mai */const y=yearOf(t),q=SEASONS.find(x=>y>=x[0]&&y<=x[1]);return q?q[2]:''}
+/* i file di WhatsApp portano la data nel nome (AUDIO-2020-09-16-…, AUD-20190602-…): se è più vecchia di quella del file è quella vera. Una data scelta a mano vince sempre */
+function nameDate(t){if(t.src!=='gd'||t.addedAt||KEEP_DIR.test(t.f0==null?t.folder:t.f0))return false;const m=/^(?:AUDIO|AUD|PTT)-(20\d\d)-?(\d\d)-?(\d\d)(?!\d)/i.exec(t.file||'');if(!m||+m[2]<1||+m[2]>12||+m[3]<1||+m[3]>31)return false;
+  const d=new Date(+m[1],m[2]-1,+m[3],12).getTime();if(!(d<t.added)||t.added-d<864e5)return false;t.added=d;return true}
+function placeOf(t){const f=t.f0==null?t.folder:t.f0;if(t.src!=='gd'||!seasonsOn()||KEEP_DIR.test(f))return f;const y=yearOf(t);return y?String(y):''}
 const folLab=t=>lastSeg(t.folder)||String(yearOf(t)||'');
 /* rimette ogni brano al suo posto: restituisce quelli cambiati */
-function placeAll(){const ch=[];for(const t of S.tracks){if(t.src!=='gd')continue;let c=false;if(t.f0==null){t.f0=t.folder;c=true}const f=placeOf(t);if(f!==t.folder){t.folder=f;c=true}if(c)ch.push(t)}return ch}
+function placeAll(){const ch=[];for(const t of S.tracks){if(t.src!=='gd')continue;let c=false;if(t.f0==null){t.f0=t.folder;c=true}if(nameDate(t))c=true;const f=placeOf(t);if(f!==t.folder){t.folder=f;c=true}if(c)ch.push(t)}return ch}
 const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const durTxt=t=>t.duration?' · '+fmt(t.duration):'';/* i brani di Drive non hanno la durata finché non si preparano: meglio niente che 0:00 */
 function toast(m,ms=2400){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
@@ -952,7 +955,7 @@ function visibleTracks(){if(S.tab==='playlist'){let a=plTracks(S.pl);const q=fol
 const fSort=()=>SET.fsort||(SET.sort==='added'||SET.sort==='folder'?'title':SET.sort);
 function folderSort(a){return sorted(a,fSort())}
 function folders(){const m=new Map();for(const t of lib()){if(!t.folder)continue;if(!m.has(t.folder))m.set(t.folder,[]);m.get(t.folder).push(t)}
-  return[...m.entries()].map(([f,ts])=>({f,ts,dur:ts.reduce((s,t)=>s+(t.duration||0),0)})).sort((a,b)=>a.f.localeCompare(b.f,'it',{numeric:true,sensitivity:'base'}))}
+  return[...m.entries()].map(([f,ts])=>({f,ts,dur:ts.reduce((s,t)=>s+(t.duration||0),0)})).sort((a,b)=>{const x=/^20\d\d$/.test(a.f),y=/^20\d\d$/.test(b.f);/* prima le cartelle sue, poi gli anni dal più recente */return x!==y?x-y:x?b.f-a.f:a.f.localeCompare(b.f,'it',{numeric:true,sensitivity:'base'})})}
 function techLine(t){const i=t.info||{};if(!SET.tech)return'';if(i.fmt==='WAV'&&i.bits)return`WAV ${i.bits}-bit${i.float?' float':''}`;if(i.lossless)return i.fmt+' lossless';return i.kbps?`${i.fmt} ${i.kbps} kbps`:i.fmt||''}
 function rowHTML(t){const c=coverOf(t),sub=[S.tab!=='folder'?folLab(t):null,t.duration?fmt(t.duration):null,techLine(t)].filter(Boolean).join(' · ');
   return`<li class="row" data-id="${t.id}" role="button" tabindex="0">
@@ -1992,7 +1995,7 @@ function gdSettingsHTML(){if(!GD_KEY)return'<p class="note">Google Drive non è 
     ${gdPriv()?`<button class="opt" id="gdShare">${ICON.share}<span class="lbl">Salva dal menu Condividi</span><span class="hint">WhatsApp, AirDrop</span></button>`:`<button class="opt" id="gdLink">${ICON.share}<span class="lbl">Invia il player con i brani</span><span class="hint">per il tuo amico</span></button>`}
     <button class="opt" id="gdChange"><span class="lbl">Cambia cartella</span></button>
     <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep2" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>
-    <div class="opt"><span class="lbl">Cartelle per Season<span class="s" style="display:block;margin-top:2px;white-space:normal">Raggruppa i brani di Drive per anno. Spento, tornano le cartelle di Drive</span></span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per Season"></button></div>
+    <div class="opt"><span class="lbl">Cartelle per anno<span class="s" style="display:block;margin-top:2px;white-space:normal">Raggruppa i brani di Drive per anno; LA FLARE, Scartati e Da riprendere restano come sono. Spento, tornano le cartelle di Drive</span></span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per anno"></button></div>
     <button class="opt danger" id="gdOff"><span class="lbl">Scollega Google Drive</span></button></div>
     <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso. Quelli salvati dal player o dal menu Condividi vanno nella cartella Studio Player su Google Drive.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
 function gdSettingsMount(el){const g=k=>el.querySelector(k);
@@ -2064,10 +2067,10 @@ async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncin
     for(const x of aud){const id='gd:'+x.id;if(hid.has(id))continue;seen.add(id);const folder=folderOf(x),hash=x.md5Checksum||x.modifiedTime;let t=S.byId.get(id);
       if(!t){t={id,src:'gd',gdId:x.id,...(x.url?{gdLink:x.url}:{}),hash,name:clean(x.name),file:x.name,folder,size:+x.size||0,added:Math.min(Date.parse(x.createdTime)||Date.now(),Date.parse(x.modifiedTime)||Date.now()),plays:0,fav:false,info:{fmt:extOf(x.name).toUpperCase(),lossless:/^(wav|wave|aif|aiff|aifc|flac)$/.test(extOf(x.name))}};
         if(DATE_FIX[id]){t.added=DATE_FIX[id];t.addedAt=1}
-        t.f0=folder;t.folder=placeOf(t);
+        t.f0=folder;nameDate(t);t.folder=placeOf(t);
         S.tracks.push(t);S.byId.set(id,t);added++;fresh.push(t);await saveTrack(t)}
       else{let ch=false;if(DATE_FIX[id]&&!t.addedAt){t.added=DATE_FIX[id];t.addedAt=1;ch=true}if((t.gdLink||'')!==(x.url||'')){if(x.url)t.gdLink=x.url;else delete t.gdLink;ch=true}if(t.hash!==hash){t.hash=hash;t.size=+x.size||0;t.file=x.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(x.name).toUpperCase()};await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
-        if(t.f0!==folder){t.f0=folder;ch=true}{const f=placeOf(t);if(t.folder!==f){t.folder=f;ch=true}}if(ch)await saveTrack(t)}}
+        if(t.f0!==folder){t.f0=folder;ch=true}if(nameDate(t))ch=true;{const f=placeOf(t);if(t.folder!==f){t.folder=f;ch=true}}if(ch)await saveTrack(t)}}
     const gone=queue.length?[]:S.tracks.filter(t=>t.src==='gd'&&!seen.has(t.id)).map(t=>t.id);if(gone.length)await removeTracks(gone,true);
     if(own().length&&S.tracks.some(t=>t.demo)){if(S.byId.get(S.curId)?.demo){audio.pause();S.curId=null;$('mini').hidden=true}S.tracks=S.tracks.filter(t=>!t.demo);S.byId=new Map(S.tracks.map(t=>[t.id,t]))}
     const byF={};imgs.forEach(x=>{const f=folderOf(x);(byF[f]=byF[f]||[]).push(x)});
@@ -2584,10 +2587,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=107;
+const APP_NUM=108;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224171617';
+const APP_VER='20261224172117';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
