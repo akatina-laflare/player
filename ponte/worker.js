@@ -204,13 +204,17 @@ async function upKey(env, url) {
   if (!id) { id = rnd(18); await env.TOK.put('upid', id); }
   return json(env, { key: id + '.' + await sign(env, 'up|' + id), write: (await env.TOK.get('write')) === '1' });
 }
-async function canUp(env, req) {
-  if (await device(env, req)) return true;
-  const m = /^Bearer ([\w-]+)\.([\w-]+)$/.exec((req.headers.get('Authorization') || '').trim());
-  return !!m && await valid(env, 'up|' + m[1], m[2]) && (await env.TOK.get('upid')) === m[1];
+/* la chiave arriva nell'intestazione o, dal Comando Rapido, nell'indirizzo (k). Spazi, virgolette o "Bearer" attorno non danno fastidio */
+async function canUp(env, url, req) {
+  if (await device(env, req)) return 200;
+  const m = /([\w-]{20,})\.([\w-]{40,})/.exec((req.headers.get('Authorization') || '') + ' ' + (url.searchParams.get('k') || ''));
+  if (!m) return 400;
+  return await valid(env, 'up|' + m[1], m[2]) && (await env.TOK.get('upid')) === m[1] ? 200 : 401;
 }
 async function up(env, url, req) {
-  if (!(await canUp(env, req))) return say(env, 'Chiave non valida: copiala di nuovo dal player', 401);
+  const who = await canUp(env, url, req);
+  if (who === 400) return say(env, 'Nel comando manca la chiave: copiala dal player', 400);
+  if (who !== 200) return say(env, 'Chiave non valida: copiala di nuovo dal player', 401);
   const len = +req.headers.get('Content-Length') || 0;
   if (!req.body || !len) return say(env, 'Il file è vuoto', 400);
   if (len > MAXUP) return say(env, 'File troppo grande: massimo 100 MB', 413);
