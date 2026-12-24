@@ -1101,7 +1101,7 @@ if(native){audio.addEventListener('nativetrack',e=>nativeTrack(e.detail));audio.
 function keepOff(){clearTimeout(keepT);if(!keepAudio.paused)keepAudio.pause()}
 function keepOn(){if(!inApp||native)return;try{silentUrl();if(keepAudio.src!==jamSilentUrl)keepAudio.src=jamSilentUrl;const q=keepAudio.play();if(q&&q.catch)q.catch(()=>{});clearTimeout(keepT);keepT=setTimeout(keepOff,30000)}catch(e){}}
 audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)keepOff()});audio.addEventListener('error',keepOff);
-async function load(id,autoplay,at=0){if(jamHookLoad(id))return;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
+async function load(id,autoplay,at=0){if(jamHookLoad(id))return;clearTimeout(rvT);cut=null;meant=false;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
   const mini=$('mini');if(mini.hidden){mini.hidden=false;mini.classList.remove('enter');void mini.offsetWidth;mini.classList.add('enter')}
   updateNow();markPlaying();if(changed&&!artMoved){const b=$('bigArt');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
   /* su iPhone l'app in background resta sveglia solo se suona: mentre preparo il brano faccio partire subito un silenzio,
@@ -1137,7 +1137,7 @@ audio.addEventListener('error',()=>{const t=S.byId.get(S.curId);if(!t||!audio.sr
   if(isCloud(t)&&!audio.src.startsWith('blob:')){delete tempLinks[t.id];cloudFallback(t);return}
   playError(t)});
 function toggle(){if(jamIsGuest()&&jam.st){jamToggle();return}if(!S.curId){const v=S.visible.length?S.visible:lib().map(t=>t.id);if(v.length)startContext(v,S.shuffle?v[Math.floor(Math.random()*v.length)]:v[0],$('h1').textContent);return}
-  if(audio.paused){if(!audio.src||audio.src===jamSilentUrl){if(!audio.src&&!native)jamUnlock();load(S.curId,true,lastPos);return}audio.play().catch(()=>{})}else stopNow()}
+  if(audio.paused){if(!audio.src||audio.src===jamSilentUrl){if(!audio.src&&!native)jamUnlock();load(S.curId,true,lastPos);return}revive()}else stopNow()}
 function next(auto){if(!auto&&jamIsGuest()&&!jam.applying){jamRemote('next');return}setTimeout(preloadNext,600);setTimeout(renderUpNext,50);while(S.up.length&&S.up[0]===S.curId)S.up.shift();
   if(S.up.length){const id=S.up.shift();load(id,true);return}
   if(!S.ctx.length)return;let p=S.pos+1;
@@ -1153,7 +1153,19 @@ function prev(){if(jamIsGuest()){jamRemote('prev');return}const now=performance.
 let counted=null;
 ['seeked','play','pause','ratechange','loadedmetadata'].forEach(ev=>audio.addEventListener(ev,()=>{pgPS=0}));
 audio.addEventListener('ended',()=>{if(jamSilentUrl&&audio.src===jamSilentUrl)return;if(S.sleepTrack){S.sleepTrack=false;updTimer();sleepSync();audio.currentTime=0;return}if(jamIsGuest()){jamEnded();return}counted=null;if(S.repeat==='one'){audio.currentTime=0;audio.play().catch(()=>{});return}next(true)});
-audio.addEventListener('play',()=>{syncPlay();loop()});audio.addEventListener('pause',syncPlay);
+audio.addEventListener('play',()=>{cut=null;syncPlay();loop()});audio.addEventListener('pause',syncPlay);
+/* interruzioni: un vocale, una chiamata o Siri fermano l'audio senza passare da qui. Le pause chieste dal player sono segnate (meant),
+   le altre restano in "cut". Mentre l'altra app usa l'audio non si riprova a suonare: potrebbe rovinare la registrazione.
+   Si riprende tornando nel player entro 3 minuti; più tardi no, per non far partire la musica a sorpresa */
+var cut=null,meant=false,rvT=0;const CUT_MS=180e3;
+if(!native){const stop=audio.pause.bind(audio);audio.pause=()=>{if(!audio.paused)meant=true;clearTimeout(rvT);cut=null;stop()};
+  audio.addEventListener('pause',()=>{const m=meant;meant=false;if(m||!audio.paused||audio.ended||!S.curId||!audio.src||audio.src===jamSilentUrl||jam)return;cut={id:S.curId,at:Date.now()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden||!cut)return;const c=cut;cut=null;if(c.id===S.curId&&audio.paused&&Date.now()-c.at<CUT_MS)revive()})}
+/* play che non si arrende: dopo un'interruzione il vecchio audio può restare muto, allora il brano si ricarica dallo stesso punto */
+function revive(){const id=S.curId,at=audio.currentTime||0;clearTimeout(rvT);const q=audio.play();if(q&&q.catch)q.catch(()=>{});if(native||jam)return;
+  const again=()=>{if(S.curId!==id)return;if(!audio.paused)audio.removeAttribute('src');load(id,true,at)};
+  rvT=setTimeout(()=>{if(S.curId!==id)return;if(audio.paused){again();return}
+    rvT=setTimeout(()=>{if(S.curId===id&&!audio.paused&&audio.readyState<3&&Math.abs(audio.currentTime-at)<.05)again()},3500)},1200)}
 audio.addEventListener('timeupdate',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&!audio.src.startsWith('native:')&&counted!==t.id&&audio.currentTime>Math.min(30,(audio.duration||60)/2)){counted=t.id;if(t.own==null)t.own=t.plays||0;t.own++;t.plays=(t.plays||0)+1;saveTrack(t);if(isCloud(t))syncDirty()}abCheck()});
 audio.addEventListener('loadedmetadata',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&isFinite(audio.duration)&&Math.abs((t.duration||0)-audio.duration)>1){t.duration=audio.duration;saveTrack(t)}progress()});
 /* tra un brano e l'altro l'audio risulta fermo per un attimo: se il nuovo sta per partire non mostro la pausa,
@@ -1233,7 +1245,7 @@ function jumpTo(i){const ids=upcoming(NEXT_N);const id=ids[i];if(!id)return;setQ
   load(id,true)}
 function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(t);
   navigator.mediaSession.metadata=new MediaMetadata({title:t.name,artist:lastSeg(t.folder)||'Le mie produzioni',album:'Studio',artwork:a?[{src:a,sizes:'512x512',type:a.startsWith('data:image/png')?'image/png':'image/jpeg'}]:[]});
-  [['play',()=>{if(!audio.src||audio.src===jamSilentUrl)toggle();else{const q=audio.play();if(q&&q.catch)q.catch(()=>{})}}],['pause',stopNow],['previoustrack',prev],['nexttrack',()=>next(false)],['seekto',e=>{audio.currentTime=e.seekTime}],['seekbackward',null],['seekforward',null]]
+  [['play',()=>{if(!audio.src||audio.src===jamSilentUrl)toggle();else revive()}],['pause',stopNow],['previoustrack',prev],['nexttrack',()=>next(false)],['seekto',e=>{audio.currentTime=e.seekTime}],['seekbackward',null],['seekforward',null]]
    .forEach(([k,fn])=>{try{navigator.mediaSession.setActionHandler(k,fn)}catch(e){}})}catch(e){}}
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
@@ -2512,21 +2524,21 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=100;
+const APP_NUM=101;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224141958';
+const APP_VER='20261224143833';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
-    if(m&&m[1]!==APP_VER){if(!audio.paused&&!manual){updPending=true;toast('Aggiornamento pronto: si applica alla prossima pausa',3000);return}
+    if(m&&m[1]!==APP_VER){if((!audio.paused&&!manual)||document.hidden||cut){updPending=true;if(!document.hidden)toast('Aggiornamento pronto: si applica alla prossima pausa',3000);return}
       toast('Aggiorno il player…',2000);savePos();setTimeout(()=>location.replace(REDIR+'?u='+m[1]),600)}
     else if(manual)toast('Hai già l\'ultima versione')}
   catch(e){if(manual)toast('Non riesco a controllare: serve internet')}
   finally{updChecking=false}}
 let updPending=false;
-audio.addEventListener('pause',()=>{if(!updPending||audio.ended)return;setTimeout(()=>{if(updPending&&audio.paused&&!audio.ended){updPending=false;checkUpdate(true)}},1500)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
+audio.addEventListener('pause',()=>{if(!updPending||audio.ended)return;setTimeout(()=>{if(updPending&&audio.paused&&!audio.ended&&!cut&&!document.hidden){updPending=false;checkUpdate(true)}},1500)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(updPending&&audio.paused&&!cut){updPending=false;checkUpdate(true)}else checkUpdate(false)});
 
 /* ================= caricare brani su Dropbox dal player ================= */
 function dbxUploadPick(files){const list=[...files].map(x=>x&&x.file?x:{file:x,path:x.name}).filter(e=>isAudio({name:e.file.name,type:e.file.type||''}));
