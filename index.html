@@ -201,9 +201,9 @@ button,a,label,.row,.card,.opt,.chip,.ib{touch-action:manipulation}
 .np-bg{display:none;position:absolute;inset:-20%;filter:blur(60px) saturate(1.2);transform:scale(1.2);background-size:cover;background-position:center}
 .np-bg::after{content:"";position:absolute;inset:0;background:rgba(10,8,12,.5)}
 .np-in{position:relative;height:100%;overflow-y:auto;overscroll-behavior:contain;max-width:480px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top,0px)) 22px calc(28px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:18px}
-.np-in>*{flex:none}
+.np-in>*,.np-main>*{flex:none}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--np-track);margin:4px auto 0;flex:none;position:relative}
-#npIn>.grab::after{content:"";position:absolute;inset:-14px -40px}
+#npMain>.grab::after{content:"";position:absolute;inset:-14px -40px}
 .np-head{display:flex;justify-content:space-between;align-items:center}
 .np .ib{color:var(--np-fg)}
 .np .ib:active{background:var(--np-chip)}
@@ -398,10 +398,18 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .scrim{transition:opacity .22s ease}
 .np.drag,.sheet.drag,.scrim.drag{transition:none}
 .np-in{overflow-x:hidden}
-.np-in>.big{max-width:min(400px,100%,46vh);margin:auto}
-.np-in>.chips{margin-top:4px}
-@media (max-height:720px){.np-in>.big{max-width:min(100%,36vh)}.np-in{gap:14px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
-@media (min-height:760px){.np-in{gap:24px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}}
+/* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto (setQ) */
+.np-in{--pt:calc(8px + env(safe-area-inset-top,0px));--pb:calc(12px + env(safe-area-inset-bottom,0px));padding-top:var(--pt);padding-bottom:var(--pb);scrollbar-width:none;will-change:transform}
+.np-in::-webkit-scrollbar{display:none}
+.np-main{min-height:100%;display:flex;flex-direction:column;gap:18px}
+.np-main>.big{max-width:min(400px,100%,44vh);margin:auto}
+.np>.upnext{position:absolute;left:0;right:0;top:100%;max-width:480px;margin:0 auto;padding:6px 22px calc(18px + env(safe-area-inset-bottom,0px));will-change:transform}
+.np-peek svg{transition:transform .3s var(--ios)}.np.q .np-peek svg{transform:rotate(180deg)}.np.q .np-peek span{display:none}
+.np-peek{align-self:center;display:flex;align-items:center;gap:5px;padding:8px 18px;margin:-4px 0 -2px;font-size:12px;font-weight:600;color:var(--np-muted);opacity:.75}
+.np-peek[hidden]{display:none}
+.np-peek:active{opacity:.4}
+@media (max-height:720px){.np-main>.big{max-width:min(100%,34vh)}.np-main{gap:12px}}
+@media (min-height:760px){.np-main{gap:24px}}
 .big.ghost{position:absolute;margin:0;pointer-events:none;transition:none}
 .big{transition:transform .5s var(--ios)}
 .row.in,.card.in{animation:rowIn .4s var(--ios) both}
@@ -513,6 +521,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 <section class="np paused" id="np" aria-label="In riproduzione" aria-hidden="true">
   <div class="np-bg" id="npBg"></div>
   <div class="np-in" id="npIn">
+   <div class="np-main" id="npMain">
     <div class="grab"></div>
     <div class="np-head">
       <button class="ib" id="closeNp" aria-label="Chiudi"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -549,10 +558,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
       <button class="chip" id="jamNp" aria-label="Jam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.6 14.6c2.5.3 4.4 2.2 4.4 4.9"/></svg></button>
       <button class="chip" id="npTools" aria-label="Velocità e loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span id="toolsL"></span></button>
     </div>
-    <div class="upnext" id="upNext" hidden>
-      <div class="up-head"><span class="np-label" style="text-align:left">Prossimi</span><button class="up-all" id="upAll">Coda completa</button></div>
-      <div id="upList"></div>
-    </div>
+    <button class="np-peek" id="npPeek" aria-label="Mostra i prossimi brani" aria-expanded="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span>Prossimi</span></button>
+   </div>
     <div class="card-np" id="techCard">
       <span class="np-label" style="text-align:left">Dettagli file</span>
       <div class="kv" id="tech"></div>
@@ -562,6 +569,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
       <textarea id="notes" placeholder="Testo, BPM, tonalità, cosa sistemare nel mix…"></textarea>
     </div>
   </div>
+  <div class="upnext" id="upNext" hidden>
+      <div class="up-head"><span class="np-label" style="text-align:left">Prossimi</span><button class="up-all" id="upAll">Coda completa</button></div>
+      <div id="upList"></div>
+    </div>
 </section>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -1172,14 +1183,22 @@ let warmT=0,warmImgs=[];
 function warmArt(){const u=[...new Set([...upcoming(2),S.ctx[prevPos()]].map(id=>S.byId.get(id)).map(t=>t&&coverOf(t)).filter(Boolean).map(artUrl))];
   warmImgs=u.map(x=>{const o=warmImgs.find(i=>i.src===x);if(o)return o;const i=new Image();i.src=x;if(i.decode)i.decode().catch(()=>{});return i})}
 let upSig='';
-/* la coda si apre dal tasto in alto a destra: nella schermata del brano non si mostra (SET.showNext la riporta) */
-function renderUpNext(){jamPush();nativeQueue();const box=$('upNext'),L=$('upList');if(!box)return;if(!SET.showNext){box.hidden=true;return}const ids=upcoming(4);box.hidden=!ids.length;
+/* la coda sta sotto la schermata del brano: in vista resta solo la scritta "Prossimi" */
+const NEXT_N=8;let qOpen=false;
+const qH=()=>$('upNext').hidden?0:Math.min($('upNext').offsetHeight,Math.max(0,$('np').clientHeight-110));
+/* sposta insieme schermata e coda; ms=0 senza movimento */
+function qMove(y,ms){for(const e of[$('npIn'),$('upNext')]){e.style.transition=ms?`transform ${ms}ms var(--ios)`:'none';e.style.transform=y?`translate3d(0,${y}px,0)`:''}}
+function setQ(on,ms=300){const h=qH();on=on&&h>0;if(!on&&!qOpen&&!$('npIn').style.transform)return;qOpen=on;$('np').classList.toggle('q',on);$('npPeek').setAttribute('aria-expanded',String(on));qMove(on?-h:0,ms)}
+$('npPeek').onclick=()=>setQ(!qOpen);
+$('np').addEventListener('wheel',e=>{const n=$('npIn');if(e.deltaY>4&&!qOpen&&n.scrollTop+n.clientHeight>=n.scrollHeight-1)setQ(true);else if(e.deltaY<-4&&qOpen)setQ(false)},{passive:true});
+window.addEventListener('resize',()=>setQ(false,0));
+function renderUpNext(){jamPush();nativeQueue();const box=$('upNext'),L=$('upList');if(!box)return;const ids=upcoming(NEXT_N);box.hidden=$('npPeek').hidden=!ids.length;if(!ids.length)setQ(false);
   const nq=upCount();const sig=ids.map((id,i)=>{const t=S.byId.get(id)||{};return id+'|'+(i<nq?'q':'')+(cacheIdx[id]||t.offline||urls[id]?'r':'')+'|'+(t.name||'')+'|'+(coverOf(t)?'c':'')}).join('\n');if(sig===upSig&&L.children.length)return;const fresh=!upSig||ids[0]!==upSig.split('\n')[0].split('|')[0];upSig=sig;L.classList.toggle('still',!fresh);
   L.innerHTML=ids.map((id,i)=>{const t=S.byId.get(id);if(!t)return'';const q=i<nq;return`<button class="up-item" data-up="${i}" style="animation-delay:${i*40}ms"><div class="art" data-a="${id}"></div><div class="txt"><div class="t">${esc(t.name)}</div><div class="s">${q?'<span class="q">In coda · </span>':''}${esc(lastSeg(t.folder))}${t.duration?' · '+fmt(t.duration):''}</div></div>${cacheIdx[id]||t.offline||urls[id]?'<span class="s" title="Pronto">'+ICON.down+'</span>':''}</button>`}).join('');
   L.querySelectorAll('[data-a]').forEach(a=>paintArt(a,S.byId.get(a.dataset.a)));
-  L.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>jumpTo(+b.dataset.up))}
+  L.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>jumpTo(+b.dataset.up));if(qOpen)setQ(true,0)}
 const upCount=()=>S.up.filter(id=>id!==S.curId).length;
-function jumpTo(i){const ids=upcoming(4);const id=ids[i];if(!id)return;
+function jumpTo(i){const ids=upcoming(NEXT_N);const id=ids[i];if(!id)return;setQ(false);
   if(i<upCount()){S.up.splice(S.up.indexOf(id),1)}else{let k=S.ctx.indexOf(id,S.pos+1);if(k<0)k=S.ctx.indexOf(id);S.pos=k}
   load(id,true)}
 function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(t);
@@ -1189,7 +1208,7 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
 function openNp(){sysHud(false);$('np').classList.add('open');statusBar();$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){sysHud(true);$('np').classList.remove('open');setTimeout(statusBar,200);$('np').setAttribute('aria-hidden','true');loop()}
+function closeNp(){sysHud(true);$('np').classList.remove('open');setTimeout(statusBar,200);setTimeout(()=>{if(!$('np').classList.contains('open')){$('npIn').scrollTop=0;setQ(false,0)}},340);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1215,24 +1234,29 @@ window.addEventListener('resize',()=>drawWave());
 
 /* scorri in basso per chiudere: funziona ovunque (anche sulla copertina), con un colpo veloce o trascinando */
 (()=>{const np=$('np'),inn=$('npIn');let st=null,raf=0,clr=0;
-  const paint=()=>{raf=0;if(st&&st.drag)np.style.transform=`translate3d(0,${st.dy}px,0)`};
-  inn.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.scrub')||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'){st=null;return}
-    const t=e.touches[0];st={x:t.clientX,y:t.clientY,top:inn.scrollTop<=0,dir:null,drag:false,dy:0,ly:t.clientY,lt:e.timeStamp,v:0}},{passive:true});
-  inn.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+  const paint=()=>{raf=0;if(!st||!st.drag)return;if(st.drag==='np')np.style.transform=`translate3d(0,${st.dy}px,0)`;else qMove(st.pos,0)};
+  np.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.scrub')||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'){st=null;return}
+    const t=e.touches[0],h=qH();st={x:t.clientX,y:t.clientY,top:inn.scrollTop<=0,bot:inn.scrollTop+inn.clientHeight>=inn.scrollHeight-1,q:qOpen,h,pos:qOpen?-h:0,dir:null,drag:'',dy:0,ly:t.clientY,lt:e.timeStamp,v:0}},{passive:true});
+  /* cosa muove il dito: a coda aperta la coda; altrimenti giù chiude il brano, su apre la coda */
+  const mode=dy=>st.q?'q':dy>0?(st.top?'np':''):st.bot&&st.h?'q':'';
+  np.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
     if(!st.dir){/* fermo subito lo scorrimento della pagina: altrimenti i due movimenti si sommano */
-      if(st.top&&dy>0&&dy>=Math.abs(dx)&&e.cancelable)e.preventDefault();
+      if(Math.abs(dy)>=Math.abs(dx)&&mode(dy)&&e.cancelable)e.preventDefault();
       if(Math.abs(dx)<5&&Math.abs(dy)<5)return;st.dir=Math.abs(dy)>=Math.abs(dx)?'v':'h';
-      if(st.dir==='v'&&dy>0&&st.top){st.drag=true;st.y=t.clientY;clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px 18px 0 0'}}
+      if(st.dir==='v'&&(st.drag=mode(dy))){st.y=t.clientY;if(st.drag==='np'){clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px 18px 0 0'}}}
     if(!st.drag)return;if(e.cancelable)e.preventDefault();
     const dt=e.timeStamp-st.lt;if(dt>0){st.v=(t.clientY-st.ly)/dt*.75+st.v*.25;st.ly=t.clientY;st.lt=e.timeStamp}
-    st.dy=Math.max(0,t.clientY-st.y);if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
+    const d=t.clientY-st.y;st.dy=Math.max(0,d);if(st.drag==='q'){const p=(st.q?-st.h:0)+d;st.pos=p>0?0:p<-st.h?-st.h+(p+st.h)*.2:p}
+    if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
   /* conta la velocità del dito quando lo stacchi: più è veloce il colpo, più è svelta la chiusura */
-  const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;
-    const v=e.timeStamp-s0.lt>80?0:s0.v,h=np.offsetHeight||800,close=e.type!=='touchcancel'&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
+  const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;const v=e.timeStamp-s0.lt>80?0:s0.v,no=e.type==='touchcancel';
+    if(s0.drag==='q'){const moved=s0.pos-(s0.q?-s0.h:0),on=no?s0.q:v<-.15?true:v>.15?false:s0.q?moved<40:moved<-28;
+      qMove(s0.pos,0);void inn.offsetWidth;const left=Math.abs((on?-s0.h:0)-s0.pos);qOpen=true;setQ(on,Math.round(Math.max(180,Math.min(320,left/Math.max(Math.abs(v),1.2)))));return}
+    const h=np.offsetHeight||800,close=!no&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
     const ms=close?Math.round(Math.max(130,Math.min(220,(h-s0.dy)/Math.max(v,3)))):260;
     np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.2,.6,.35,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
     clr=setTimeout(()=>{np.style.transition='';np.style.borderRadius=''},ms+30)};
-  inn.addEventListener('touchend',end);inn.addEventListener('touchcancel',end)})();
+  np.addEventListener('touchend',end);np.addEventListener('touchcancel',end)})();
 
 /* scorri sulla copertina per cambiare brano */
 function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,lt=0;
@@ -2419,7 +2443,7 @@ const fromInput=files=>[...files].map(f=>({file:f,path:f.webkitRelativePath||f.n
 $('fileIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const l=fromInput(e.target.files||[]);e.target.value='';if(!l.length){toast('Nessun file selezionato');return}importEntries(l)});
 $('dirIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const l=fromInput(e.target.files||[]);e.target.value='';if(!l.length){toast('La cartella è vuota o il telefono non permette di sceglierla: usa "Scegli i brani"',4500);return}importEntries(l)});
 $('miniPlay').onclick=$('play').onclick=toggle;$('miniNext').onclick=$('next').onclick=()=>next(false);$('prev').onclick=$('miniPrev').onclick=prev;
-$('openNp').onclick=openNp;$('closeNp').onclick=closeNp;document.querySelector('#npIn > .grab').addEventListener('click',closeNp);$('queueBtn').onclick=queueSheet;
+$('openNp').onclick=openNp;$('closeNp').onclick=closeNp;document.querySelector('#npMain > .grab').addEventListener('click',closeNp);$('queueBtn').onclick=queueSheet;
 $('npFav').onclick=()=>{const t=S.byId.get(S.curId);if(t)setFav(t,!t.fav)};
 $('npShare').onclick=()=>{const t=S.byId.get(S.curId);if(t)shareTrack(t)};
 $('npMore').onclick=()=>S.curId&&trackMenu(S.curId);
@@ -2440,7 +2464,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224101025';
+const APP_VER='20261224102037';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
