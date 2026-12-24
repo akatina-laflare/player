@@ -1,8 +1,11 @@
 /* Ponte privato tra Studio Player e Google Drive (Cloudflare Workers).
    Variabili: CLIENT_ID, OWNER (email), ROOT (id cartella), PLAYER (indirizzo del player). Segreto: CLIENT_SECRET. KV: TOK.
-   Solo lettura. Accetta soltanto l'account OWNER e serve soltanto file elencati dentro la cartella ROOT. */
+   Accetta soltanto l'account OWNER e serve soltanto file elencati dentro la cartella ROOT.
+   Scrittura: solo caricare brani nuovi (/up). Con il permesso drive.file Google lascia toccare soltanto i file creati da qui. */
 const GAPI = 'https://www.googleapis.com/drive/v3/';
-const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+const WRITE = 'https://www.googleapis.com/auth/drive.file';
+const SCOPE = 'https://www.googleapis.com/auth/drive.readonly ' + WRITE;
+const MAXUP = 100e6, INBOX = 'Ricevuti';
 const FOLDER = 'application/vnd.google-apps.folder';
 const DAY = 86400;
 const MIME = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', wave: 'audio/wav', aif: 'audio/aiff', aiff: 'audio/aiff', aifc: 'audio/aiff', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', caf: 'audio/x-caf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
@@ -82,6 +85,7 @@ async function callback(env, url, req) {
   else if (!(await env.TOK.get('refresh'))) return back('gderr=permesso');
   mem.at = { token: j.access_token, exp: now() + (j.expires_in || 3600) };
   await env.TOK.put('access', JSON.stringify(mem.at), { expirationTtl: 3600 });
+  await env.TOK.put('write', (j.scope || '').split(' ').includes(WRITE) ? '1' : '0');
   const id = rnd(18);
   return back('gk=' + id + '.' + await sign(env, 'dev|' + id));
 }
@@ -105,6 +109,11 @@ async function list(env, url) {
     if (!MIME[e]) continue;
     files.push({ ...f, url: `/f/${f.id}.${e}?e=${exp}&s=${await sign(env, `f|${f.id}|${e}|${exp}`)}` });
   }
+  /* i brani caricati da qui possono stare in una cartella a parte: compare come sottocartella, finché non la si sposta dentro ROOT */
+  if (id === env.ROOT && !j.nextPageToken) {
+    const b = await inbox(env);
+    if (b && !b.parents.includes(env.ROOT)) files.push({ id: b.id, name: b.name, mimeType: FOLDER, dir: await sign(env, 'dir|' + b.id) });
+  }
   return json(env, { files, nextPageToken: j.nextPageToken || '' });
 }
 async function file(env, url, req) {
@@ -123,11 +132,113 @@ async function file(env, url, req) {
   return new Response(r.body, { status: r.status, headers: h });
 }
 
+/* ---------- caricamento ---------- */
+const isAud = e => (MIME[e] || '').startsWith('audio/');
+/* che audio è, dai primi byte: chi condivide non sempre dice nome ed estensione */
+function sniff(b) {
+  const t = (o, n) => String.fromCharCode(...b.slice(o, o + n));
+  if (t(0, 3) === 'ID3') return 'mp3';
+  if (t(4, 4) === 'ftyp') return 'm4a';
+  if (t(0, 4) === 'RIFF' && t(8, 4) === 'WAVE') return 'wav';
+  if (t(0, 4) === 'FORM' && t(8, 3) === 'AIF') return 'aif';
+  if (t(0, 4) === 'fLaC') return 'flac';
+  if (t(0, 4) === 'OggS') return 'ogg';
+  if (t(0, 4) === 'caff') return 'caf';
+  if (b[0] === 0xFF && (b[1] & 0xF6) === 0xF0) return 'aac';
+  if (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0) return 'mp3';
+  return '';
+}
+function fileName(raw, real) {
+  let n = String(raw || '').replace(/[\u0000-\u001f\u007f\/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const m = /^(.*)\.([a-z0-9]{2,5})$/i.exec(n), e = m ? m[2].toLowerCase() : '';
+  if (m && isAud(e)) return { name: m[1].trim().slice(0, 150) + '.' + e, ext: e };
+  if (!real) return null;
+  n = n.replace(/\.+$/, '').slice(0, 150) || 'Brano ' + new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '.');
+  return { name: n + '.' + real, ext: real };
+}
+async function inbox(env) {
+  const id = await env.TOK.get('inbox');
+  if (!id) return null;
+  const r = await drive(env, `files/${id}?fields=id,name,trashed,parents`);
+  if (!r.ok) return null;
+  const f = await r.json();
+  return f.trashed ? null : { id: f.id, name: f.name, parents: f.parents || [] };
+}
+/* scrittura su Google: un solo ritentativo, e solo se l'accesso è scaduto */
+async function gpost(env, url, body, headers = {}) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', ...headers, Authorization: 'Bearer ' + await access(env, i > 0) }, body: JSON.stringify(body) });
+    if (r.status !== 401 || i) return r;
+  }
+}
+const say = (env, msg, status = 200) => json(env, { ok: status === 200, msg }, status);
+class NoWrite extends Error {}
+const session = (env, parent, name, mime, len) => gpost(env, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { name, mimeType: mime, parents: [parent] }, { 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(len) });
+async function already(env, parent, name, len) {
+  const q = `'${parent}' in parents and trashed=false and name='${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  const r = await drive(env, 'files?' + new URLSearchParams({ q, fields: 'files(size)', pageSize: '20' }));
+  return r.ok && ((await r.json()).files || []).some(f => +f.size === len);
+}
+async function scopeCheck(r) { if (/SCOPE_INSUFFICIENT|insufficientPermissions|insufficient authentication scopes/i.test(await r.text())) throw new NoWrite(); }
+/* dove salvare: nella cartella dei brani se Google lo permette, altrimenti in "Ricevuti", creata da qui */
+async function open(env, name, mime, len) {
+  let b = await inbox(env);
+  if (!b) {
+    if (await already(env, env.ROOT, name, len)) return null;
+    const r = await session(env, env.ROOT, name, mime, len);
+    if (r.ok) return r;
+    await scopeCheck(r);
+    if (r.status !== 403 && r.status !== 404) throw new Error('drive ' + r.status);
+    const c = await gpost(env, GAPI + 'files?fields=id', { name: INBOX, mimeType: FOLDER });
+    if (!c.ok) throw new Error('cartella ' + c.status);
+    b = { id: (await c.json()).id };
+    await env.TOK.put('inbox', b.id);
+  } else if (await already(env, b.id, name, len)) return null;
+  const r = await session(env, b.id, name, mime, len);
+  if (!r.ok) { await scopeCheck(r); throw new Error('drive ' + r.status); }
+  return r;
+}
+/* chiave per il Comando Rapido: serve solo a caricare, non a leggere. ?new=1 ne fa una nuova e spegne la vecchia */
+async function upKey(env, url) {
+  let id = url.searchParams.get('new') ? '' : await env.TOK.get('upid');
+  if (!id) { id = rnd(18); await env.TOK.put('upid', id); }
+  return json(env, { key: id + '.' + await sign(env, 'up|' + id), write: (await env.TOK.get('write')) === '1' });
+}
+async function canUp(env, req) {
+  if (await device(env, req)) return true;
+  const m = /^Bearer ([\w-]+)\.([\w-]+)$/.exec((req.headers.get('Authorization') || '').trim());
+  return !!m && await valid(env, 'up|' + m[1], m[2]) && (await env.TOK.get('upid')) === m[1];
+}
+async function up(env, url, req) {
+  if (!(await canUp(env, req))) return say(env, 'Chiave non valida: copiala di nuovo dal player', 401);
+  const len = +req.headers.get('Content-Length') || 0;
+  if (!req.body || !len) return say(env, 'Il file è vuoto', 400);
+  if (len > MAXUP) return say(env, 'File troppo grande: massimo 100 MB', 413);
+  const rd = req.body.getReader(), first = (await rd.read()).value;
+  rd.releaseLock();
+  const f = first && fileName(url.searchParams.get('name'), sniff(first));
+  if (!f) return say(env, 'Questo non è un file audio', 415);
+  try {
+    const s = await open(env, f.name, MIME[f.ext], len);
+    if (!s) return say(env, `«${f.name}» c'era già`);
+    const { readable, writable } = new FixedLengthStream(len);
+    const pump = (async () => { const w = writable.getWriter(); await w.write(first); w.releaseLock(); await req.body.pipeTo(writable); })();
+    const [r] = await Promise.all([fetch(s.headers.get('Location'), { method: 'PUT', headers: { 'Content-Type': MIME[f.ext] }, body: readable }), pump]);
+    if (!r.ok) throw new Error('invio ' + r.status);
+    return say(env, `«${f.name}» salvato: lo trovi nel player`);
+  } catch (e) {
+    if (e instanceof NoWrite || e instanceof Relogin) return say(env, 'Rifai l\'accesso a Google dal player: Impostazioni › Google Drive', 403);
+    return say(env, 'Google Drive non ha risposto: riprova', 502);
+  }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
-      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env, { 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Authorization, Range', 'Access-Control-Max-Age': '86400' }) });
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env, { 'Access-Control-Allow-Methods': 'GET, HEAD, POST', 'Access-Control-Allow-Headers': 'Authorization, Range, Content-Type', 'Access-Control-Max-Age': '86400' }) });
+      if (req.method === 'POST' && url.pathname === '/up') return await up(env, url, req);
+      if (req.method === 'POST' && url.pathname === '/upkey') return (await device(env, req)) ? await upKey(env, url) : json(env, { error: 'dispositivo' }, 401);
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(env, { error: 'metodo' }, 405);
       if (url.pathname === '/login') return await login(env, url);
       if (url.pathname === '/callback') return await callback(env, url, req);

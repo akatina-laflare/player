@@ -463,6 +463,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 </div>
 
 <input type="file" id="upIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
+<input type="file" id="gdUpIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="fileIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="dirIn" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="coverIn" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
@@ -1252,13 +1253,13 @@ function savePos(){if(!S.curId)return;const t=S.byId.get(S.curId);if(!t||t.demo)
   ls.set('sp-resume',JSON.stringify({id:S.curId,t:at,ctx:S.ctx.slice(0,2000),pos:S.pos,label:S.ctxLabel,up:S.up.slice(0,300),...(S.shuffle&&S.ctxBase?{base:S.ctxBase.slice(0,2000)}:{})}))}
 
 /* ================= fogli dal basso ================= */
-let sheetClose=null;
-function openSheet(html,mount){const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;
+let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
+function openSheet(html,mount){sheetGen++;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;
   requestAnimationFrame(()=>{sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
   const f=$('sheetIn').querySelector('input.field');if(f)setTimeout(()=>f.focus(),250)}
-function parkInputs(){['fileIn','dirIn','coverIn','upIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
+function parkInputs(){['fileIn','dirIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
 function mountPickers(el){el.querySelectorAll('label[for]').forEach(l=>{const i=$(l.getAttribute('for'));if(!i)return;l.classList.add('pick');i.className='';l.appendChild(i)})}
-function closeSheet(){const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(!sh.classList.contains('show')){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},300);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
+function closeSheet(){sheetGen++;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(!sh.classList.contains('show')){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},300);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
 $('scrim').onclick=closeSheet;
 /* trascina il foglio verso il basso per chiuderlo: segue il dito senza far scorrere la pagina dietro,
    si chiude anche con un colpo veloce e torna su con una molla se lo lasci a metà */
@@ -1406,10 +1407,10 @@ async function settingsSheet(){
 
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function addSheet(){const dirOK=!IOS&&('webkitdirectory'in document.createElement('input'));
-  openSheet(`<h2 class="sh-title">Aggiungi brani</h2>${GD_KEY?`<div class="opts"><button class="opt" id="addGd">${ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span><span class="hint">${SET.gdRoot?esc(SET.gdRoot.name):'automatico'}</span></button></div>`:''}${DBX_KEY?`<div class="opts"><button class="opt" id="addDbx">${ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span><span class="hint">${!dbxOn()?'automatico':SET.dbxFolders.length===1?esc(SET.dbxFolders[0].name):SET.dbxFolders.length?SET.dbxFolders.length+' cartelle':''}</span></button></div>`:''}${dbxShared()?`<div class="opts"><label class="opt" for="upIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani</span><span class="hint">arrivano a tutti</span></label></div>`:''}<div class="opts">
-    ${dirOK?`<label class="opt" for="dirIn" role="button">${ICON.folder}<span class="lbl">Scegli una cartella</span><span class="hint">${dbxShared()?'solo qui':'importa tutto'}</span></label>`:''}
-    <label class="opt" for="fileIn" role="button">${ICON.file}<span class="lbl">${dbxShared()?'Aggiungi solo qui':'Scegli i brani'}</span><span class="hint">${IOS?'solo su questo telefono':'solo su questo dispositivo'}</span></label></div>
-    <p class="note">${dbxShared()?'"Aggiungi brani" li mette nella cartella Dropbox: compaiono da soli su tutti i tuoi dispositivi e a chi condivide la cartella. ':''}I WAV vengono convertiti in AAC da soli. ${IOS?'Nel selettore apri la cartella dei tuoi bounce, tocca <b>Seleziona</b> in alto e poi <b>Seleziona tutto</b>: entrano tutti insieme, WAV compresi.':'Con "Scegli una cartella" entrano tutti i brani, anche quelli nelle sottocartelle. Puoi anche trascinare la cartella dentro la pagina.'} I brani già presenti vengono saltati.</p>`,
+  openSheet(`<h2 class="sh-title">Aggiungi brani</h2>${GD_KEY?`<div class="opts"><button class="opt" id="addGd">${ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span><span class="hint">${SET.gdRoot?esc(SET.gdRoot.name):'automatico'}</span></button></div>`:''}${DBX_KEY?`<div class="opts"><button class="opt" id="addDbx">${ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span><span class="hint">${!dbxOn()?'automatico':SET.dbxFolders.length===1?esc(SET.dbxFolders[0].name):SET.dbxFolders.length?SET.dbxFolders.length+' cartelle':''}</span></button></div>`:''}${gdPriv()||dbxShared()?`<div class="opts">${gdPriv()?`<label class="opt" for="gdUpIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani su Google Drive</span><span class="hint">solo tuoi</span></label>`:''}${dbxShared()?`<label class="opt" for="upIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani su Dropbox</span><span class="hint">arrivano a tutti</span></label>`:''}</div>`:''}<div class="opts">
+    ${dirOK?`<label class="opt" for="dirIn" role="button">${ICON.folder}<span class="lbl">Scegli una cartella</span><span class="hint">${dbxShared()||gdPriv()?'solo qui':'importa tutto'}</span></label>`:''}
+    <label class="opt" for="fileIn" role="button">${ICON.file}<span class="lbl">${dbxShared()||gdPriv()?'Aggiungi solo qui':'Scegli i brani'}</span><span class="hint">${IOS?'solo su questo telefono':'solo su questo dispositivo'}</span></label></div>
+    <p class="note">${dbxShared()?'Su Dropbox compaiono da soli su tutti i tuoi dispositivi e anche a chi condivide la cartella. ':''}I WAV vengono convertiti in AAC da soli. ${IOS?'Nel selettore apri la cartella dei tuoi bounce, tocca <b>Seleziona</b> in alto e poi <b>Seleziona tutto</b>: entrano tutti insieme, WAV compresi.':'Con "Scegli una cartella" entrano tutti i brani, anche quelli nelle sottocartelle. Puoi anche trascinare la cartella dentro la pagina.'} I brani già presenti vengono saltati.</p>`,
   el=>{mountPickers(el);const gb=el.querySelector('#addGd');if(gb)gb.onclick=()=>{closeSheet();if(SET.gdRoot)gdSync(true);else setTimeout(gdConnectSheet,320)};const d=el.querySelector('#addDbx');if(d)d.onclick=()=>{closeSheet();if(!dbxOn())dbxConnect(false);else if(!SET.dbxFolders.length)setTimeout(()=>dbxFolderSheet(''),320);else dbxSync(true)}})}
 function folderMenu(f){const ts=lib().filter(t=>t.folder===f);sheetOptions(lastSeg(f),[
   {icon:ICON.playNext,label:'Riproduci',fn:()=>{const v=folderSort(ts).map(t=>t.id);if(v.length)startContext(v,v[0],lastSeg(f))}},
@@ -1730,14 +1731,15 @@ function gdSettingsHTML(){if(!GD_KEY)return'<p class="note">Google Drive non è 
   const link=REDIR+'?gd='+SET.gdRoot.id;
   return`<div class="opts"><div class="opt"><span class="lbl">Cartella<span class="s" style="display:block;margin-top:2px">${esc(SET.gdRoot.name)}</span></span></div>
     <button class="opt" id="gdNow"><span class="lbl">Aggiorna ora</span></button>
-    ${gdPriv()?'':`<button class="opt" id="gdLink">${ICON.share}<span class="lbl">Invia il player con i brani</span><span class="hint">per il tuo amico</span></button>`}
+    ${gdPriv()?`<button class="opt" id="gdShare">${ICON.share}<span class="lbl">Salva dal menu Condividi</span><span class="hint">WhatsApp, AirDrop</span></button>`:`<button class="opt" id="gdLink">${ICON.share}<span class="lbl">Invia il player con i brani</span><span class="hint">per il tuo amico</span></button>`}
     <button class="opt" id="gdChange"><span class="lbl">Cambia cartella</span></button>
     <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep2" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>
     <button class="opt danger" id="gdOff"><span class="lbl">Scollega Google Drive</span></button></div>
-    <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
+    <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso. Quelli salvati dal player o dal menu Condividi vanno nella cartella Ricevuti.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
 function gdSettingsMount(el){const g=k=>el.querySelector(k);
   if(g('#gdGo'))g('#gdGo').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,320)};
   if(g('#gdChange'))g('#gdChange').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,320)};
+  if(g('#gdShare'))g('#gdShare').onclick=()=>{closeSheet();setTimeout(gdShareSheet,320)};
   if(g('#gdNow'))g('#gdNow').onclick=()=>{closeSheet();gdSync(true)};
   if(g('#tgKeep2'))g('#tgKeep2').onclick=e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()};
   if(g('#gdLink'))g('#gdLink').onclick=async()=>{const link=REDIR+'?gd='+SET.gdRoot.id;
@@ -1754,6 +1756,36 @@ async function gdBoot(){const q=new URLSearchParams(location.search);const id=q.
 let gdAsked=false;
 function gdAsk(manual){if(gdAsked&&!manual)return;gdAsked=true;openSheet('<h2 class="sh-title">Ricollega Google Drive</h2><p class="note">Google ha chiuso l\'accesso (succede per esempio se cambi password o togli il permesso). Basta rientrare una volta: i brani e le playlist restano al loro posto.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gaC">Dopo</button><button class="btn" id="gaS">Accedi con Google</button></div>',
   el=>{el.querySelector('#gaS').onclick=gdLogin;el.querySelector('#gaC').onclick=closeSheet})}
+/* salvare su Drive passando dal ponte: dal player (+) o dal menu Condividi dell'iPhone, con il Comando Rapido "Salva nel player".
+   La chiave del comando serve solo a caricare: non dà accesso ai brani. */
+async function gdPost(path,init){const r=await fetch(GD_BRIDGE+path,{method:'POST',...init,headers:{Authorization:'Bearer '+gdKey(),...(init&&init.headers||{})}});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
+function gdWriteSheet(){openSheet(`<h2 class="sh-title">Serve un permesso in più</h2><p class="note">Per salvare brani su Drive bisogna rifare l'accesso a Google una volta e lasciare attive tutte le spunte. Il player potrà modificare solo i file che carica lui, non il resto del tuo Drive.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gwC">Dopo</button><button class="btn" id="gwS">Accedi con Google</button></div>`,
+  el=>{el.querySelector('#gwS').onclick=gdLogin;el.querySelector('#gwC').onclick=closeSheet})}
+async function gdShareSheet(){openSheet('<h2 class="sh-title">Salva dal menu Condividi</h2><p class="note">Preparo la chiave…</p>');const gen=sheetGen;let k;try{k=await gdPost('/upkey')}catch(e){k={}}
+  if(gen!==sheetGen)return;
+  if(k.status===401){gdAsk(true);return}
+  if(!k.key){openSheet('<h2 class="sh-title">Salva dal menu Condividi</h2><p class="note">Google Drive non risponde: riprova tra poco.</p>');return}
+  if(!k.write){gdWriteSheet();return}
+  openSheet(`<h2 class="sh-title">Salva dal menu Condividi</h2><p class="note">Con il Comando Rapido <b>Salva nel player</b> un brano ricevuto su WhatsApp o AirDrop va su Google Drive e compare qui, senza altre app.</p>
+    <div class="opts"><button class="opt" id="gsK">${ICON.check}<span class="lbl">Copia la chiave</span></button></div>
+    <p class="note">1. Copia la chiave.<br>2. Aggiungi il comando "Salva nel player" e incollala quando te la chiede.<br>3. Su un brano tocca Condividi › Salva nel player.</p>
+    <p class="note">La chiave serve solo a caricare brani, ma tienila per te. Se finisce in mani sbagliate fanne una nuova: la vecchia smette di funzionare.</p>
+    <div class="opts"><button class="opt danger" id="gsN">${ICON.undo}<span class="lbl">Fai una chiave nuova</span></button></div>`,
+  el=>{let key=k.key;el.querySelector('#gsK').onclick=async()=>{try{await navigator.clipboard.writeText(key);toast('Chiave copiata')}catch(e){toast('Non riesco a copiarla: riprova')}};
+    const n=el.querySelector('#gsN');n.onclick=async()=>{if(!n.dataset.armed){n.dataset.armed='1';n.querySelector('.lbl').textContent='Tocca di nuovo: la chiave vecchia non funzionerà più';return}
+      n.disabled=true;let j={};try{j=await gdPost('/upkey?new=1')}catch(e){}n.disabled=false;delete n.dataset.armed;n.querySelector('.lbl').textContent='Fai una chiave nuova';if(j.key){key=j.key;toast('Chiave nuova pronta: copiala e mettila nel comando',3500)}else toast('Non riuscito: riprova tra poco')}})}
+async function gdUpload(files){if(uploading){toast('Sto già caricando, aspetta un attimo');return}
+  const list=files.filter(f=>isAudio(f));if(!list.length){toast('Scegli dei file audio');return}
+  uploading=true;const P=$('prog'),PT=$('progT'),PB=$('progBar');P.hidden=false;let ok=0,big=0,err='',scope=false;
+  try{for(let i=0;i<list.length;i++){let f=list[i];PB.style.width=(5+90*i/list.length)+'%';
+      if(convertible(f)&&await canConvert()){PT.textContent=`Converto ${i+1} di ${list.length}: ${f.name}`;f=await toAAC(f,q=>{PB.style.width=(5+90*(i+q*.6)/list.length)+'%'})||f}
+      if(f.size>100e6){big++;continue}
+      PT.textContent=`Carico su Drive ${i+1} di ${list.length}: ${f.name}`;
+      try{const r=await gdPost('/up?name='+encodeURIComponent(f.name),{body:f,headers:{'Content-Type':'application/octet-stream'}});if(r.ok)ok++;else{err=r.msg||'Google Drive non risponde: riprova';if(r.status===403){scope=true;break}if(r.status!==415)break}}
+      catch(e){err='Caricamento interrotto: controlla la connessione e riprova';break}}}
+  finally{uploading=false;PB.style.width='100%';setTimeout(()=>{P.hidden=true},400)}
+  if(scope)gdWriteSheet();else if(err)toast((ok?`${nBr(ok)} su Drive. `:'')+err,4500);else if(big)toast(`${big} file troppo grandi (oltre 100 MB)`,4000);else toast(ok===1?'1 brano salvato su Drive':`${ok} brani salvati su Drive`,3000);
+  if(ok)gdSync(false)}
 let gdSyncing=false,gdBad=false;
 /* a player aperto guardo Drive una volta al minuto: i brani salvati dal menu Condividi compaiono da soli */
 setInterval(()=>{if(!document.hidden&&!gdBad&&SET.gdRoot&&navigator.onLine!==false&&Date.now()-(+ls.get('sp-gd-last')||0)>55000)gdSync(false)},60000);
@@ -2277,7 +2309,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224084135';
+const APP_VER='20261224085903';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2324,6 +2356,7 @@ async function dbxUpload(f,list){if(uploading){toast('Sto già caricando, aspett
   else if(stop==='net')toast('Caricamento interrotto: controlla la connessione e riprova',4000);
   if(big)toast(`${big} file troppo grandi (oltre 150 MB): esportali in AAC o MP3`,4500);
   if(ok)dbxSync(true)}
+$('gdUpIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const fl=[...(e.target.files||[])];e.target.value='';if(!fl.length){toast('Nessun file selezionato');return}gdUpload(fl)});
 $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const fl=[...(e.target.files||[])];e.target.value='';if(!fl.length){toast('Nessun file selezionato');return}dbxUploadPick(fl)});
 
 /* scorri un brano verso destra per metterlo in coda (come su Spotify) */
