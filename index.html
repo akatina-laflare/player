@@ -97,6 +97,13 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .row .art{width:50px;height:50px;border-radius:7px;flex:none}
 .row .meta{flex:1;min-width:0;border-bottom:1px solid var(--line);align-self:stretch;display:flex;align-items:center;gap:6px;padding-block:4px}
 .row:last-child .meta{border-bottom-color:transparent}
+/* indice con le lettere: sta nel margine destro, tenue, e si accende solo mentre lo si tocca */
+.az{position:fixed;right:max(0px,calc(50vw - 360px));top:calc(56px + env(safe-area-inset-top,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:20px;z-index:4;display:flex;flex-direction:column;justify-content:center;touch-action:none;cursor:pointer;pointer-events:none}
+.az span{flex:0 1 16px;min-height:0;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:10px;line-height:1;font-weight:600;color:var(--muted);opacity:.6;pointer-events:auto;transition:opacity .2s,color .15s}
+.az span b{width:10px;text-align:center;font-weight:inherit}
+.az.on span{opacity:1}.az.on span.cur{color:var(--accent)}
+.az-b{position:fixed;right:calc(max(0px,50vw - 360px) + 34px);top:0;z-index:7;width:46px;height:46px;margin-top:-23px;border-radius:14px;display:grid;place-items:center;font:600 22px var(--display);color:var(--fg);background:var(--raised);box-shadow:0 4px 18px rgba(0,0,0,.14);opacity:0;transform:scale(.85);transition:opacity .16s,transform .16s;pointer-events:none}
+.az-b.on{opacity:1;transform:none}
 .row .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .t{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
@@ -494,6 +501,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   </div>
   <div id="emptyBox"></div>
   <ul class="list" id="list"></ul>
+  <div class="az" id="az" aria-hidden="true" hidden></div><div class="az-b" id="azB" aria-hidden="true"></div>
   <div class="grid" id="grid" hidden></div>
 </div>
 
@@ -934,7 +942,13 @@ const plUsed=()=>!(Array.isArray(SET.tabsOff)&&SET.tabsOff.includes('playlists')
 function setGrid(G,h){if(G._h!==h){G._h=h;G.innerHTML=h}}
 let segSig='';
 function renderSeg(){const v=tabsOn(),k=v.join();if(k!==segSig){segSig=k;$('seg').innerHTML=v.map(t=>`<button role="tab" data-tab="${t}" aria-selected="false">${TABS[t]}</button>`).join('')}return v}
-function render(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab)){S.tab=tabs[0];S.folder=S.pl=null}if(S.sel&&viewKey()!==S.selView)selEnd();
+/* lettere a destra: solo quando l'elenco è in ordine di titolo ed è abbastanza lungo, e solo quelle che servono */
+function azKey(n){const c=(String(n||'').trim().normalize('NFD')[0]||'').toUpperCase();return c>='A'&&c<='Z'?c:'#'}
+function azSync(){const A=$('az'),byName=S.tab==='folder'?SET.sort==='added'||SET.sort==='title':(S.tab==='songs'||S.tab==='favs')&&SET.sort==='title';
+  const m=new Map();if(byName&&!S.query.trim()&&!$('list').hidden&&S.visible.length>=15)for(const id of S.visible){const t=S.byId.get(id),k=t&&azKey(t.name);if(k&&!m.has(k))m.set(k,id)}
+  A._m=m;A.hidden=m.size<4;const h=A.hidden?'':[...m.keys()].map(k=>`<span data-k="${k}"><b>${k}</b></span>`).join('');if(A._h!==h){A._h=h;A.innerHTML=h}}
+function render(){renderLib();azSync()}
+function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab)){S.tab=tabs[0];S.folder=S.pl=null}if(S.sel&&viewKey()!==S.selView)selEnd();
   const inFolder=S.tab==='folder',inPl=S.tab==='playlist',sub=inFolder||inPl;
   if(inPl&&(!plGet()[S.pl]||plGet()[S.pl].del)){S.tab=homeTab('playlists');S.pl=null;return render()}
   const view=S.tab+'|'+(S.folder||'')+'|'+(S.pl||'')+'|'+SET.sort;const animate=view!==lastView;lastView=view;
@@ -2411,6 +2425,15 @@ $('navSet').onclick=settingsSheet;$('navAdd').onclick=addSheet;$('navBack').oncl
 (()=>{const m=$('mini');let lastY=window.scrollY,acc=0,small=false;const set=v=>{if(v!==small){small=v;m.classList.toggle('compact',v)}};
   window.addEventListener('scroll',()=>{const y=window.scrollY,d=y-lastY;lastY=y;if((d>0)!==(acc>0))acc=0;acc+=d;
     if(y<80||acc<-24)set(false);else if(!small&&acc>36&&window.innerHeight+y<document.documentElement.scrollHeight-4)set(true)},{passive:true})})();
+(()=>{const A=$('az'),B=$('azB');let cur='',held=false;
+  const go=e=>{const ss=[...A.children];if(!ss.length)return;const y=e.clientY;let s=ss.find(x=>y<x.getBoundingClientRect().bottom)||ss[ss.length-1];const k=s.dataset.k,r=s.getBoundingClientRect();
+    B.style.top=r.top+r.height/2+'px';if(k===cur)return;cur=k;B.textContent=k;ss.forEach(x=>x.classList.toggle('cur',x===s));
+    const jump=()=>{const id=A._m.get(k),el=id&&rowPool.get(id);if(!el||!el.isConnected)return;const d=el.getBoundingClientRect().top-$('navbar').offsetHeight-2;if(Math.abs(d)>1)window.scrollTo(0,Math.max(0,window.scrollY+d))};
+    /* le righe fuori schermo hanno un'altezza stimata: dopo il salto si riallinea */
+    jump();let n=0;const fix=()=>{if(cur!==k&&held||++n>12)return;jump();requestAnimationFrame(fix)};requestAnimationFrame(fix)};
+  const end=()=>{if(!held)return;held=false;cur='';A.classList.remove('on');B.classList.remove('on')};
+  A.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();held=true;try{A.setPointerCapture(e.pointerId)}catch(x){}A.classList.add('on');B.classList.add('on');go(e)});
+  A.addEventListener('pointermove',e=>{if(held)go(e)});A.addEventListener('pointerup',end);A.addEventListener('pointercancel',end)})();
 $('back').onclick=goBack;
 $('folderMore').onclick=()=>{if(S.tab==='playlist')plMenu(S.pl);else folderMenu(S.folder)};
 $('grid').onclick=e=>{if(e.target.closest('[data-act]'))return;const q=e.target.closest('[data-pl]');if(q){openPl(q.dataset.pl);return}const c=e.target.closest('[data-folder]');if(!c)return;const f=c.dataset.folder;
@@ -2465,7 +2488,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224122238';
+const APP_VER='20261224122756';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
