@@ -2510,10 +2510,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=97;
+const APP_NUM=98;
 /* si legge 1.97, 1.98, 1.99 e poi 2.00 */
 const APP_TXT=(1+APP_NUM/100).toFixed(2);
-const APP_VER='20261224141254';
+const APP_VER='20261224141350';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2635,7 +2635,6 @@ function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document
   /* ora Dropbox vince sui doppioni: i brani Dropbox nascosti come doppioni di Drive tornano visibili (una volta sola) */
   if(SET.uiV!==4){SET.uiV=4;if(!SET.coverStyle||SET.coverStyle==='classica')SET.coverStyle='grafite';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
   if(SET.dedupeV!==2){SET.dedupeV=2;saveSet();const h=hiddenIds();if(h.some(x=>String(x).startsWith('dbx:')))ls.set('sp-hidden',JSON.stringify(h.filter(x=>!String(x).startsWith('dbx:'))))}
-  {const o=+ls.get('sp-num')||0;if(o!==APP_NUM){ls.set('sp-num',String(APP_NUM));if(own().length)setTimeout(()=>toast('Player aggiornato: versione '+APP_TXT,2500),900)}}
   await syncLoad();
   jamBoot();
   await gdBoot();
