@@ -101,6 +101,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .az{position:fixed;right:max(0px,calc(50vw - 360px));top:calc(56px + env(safe-area-inset-top,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:20px;z-index:4;display:flex;flex-direction:column;justify-content:center;touch-action:none;cursor:pointer;pointer-events:none}
 .az span{flex:0 1 16px;min-height:0;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:10px;line-height:1;font-weight:600;color:var(--muted);opacity:.6;pointer-events:auto;transition:opacity .2s,color .15s}
 .az span b{width:10px;text-align:center;font-weight:inherit}
+@media (max-height:480px){.az span{font-size:8px}}
 .az.on span{opacity:1}.az.on span.cur{color:var(--accent)}
 .az-b{position:fixed;right:calc(max(0px,50vw - 360px) + 34px);top:0;z-index:7;width:46px;height:46px;margin-top:-23px;border-radius:14px;display:grid;place-items:center;font:600 22px var(--display);color:var(--fg);background:var(--raised);box-shadow:0 4px 18px rgba(0,0,0,.14);opacity:0;transform:scale(.85);transition:opacity .16s,transform .16s;pointer-events:none}
 .az-b.on{opacity:1;transform:none}
@@ -418,6 +419,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .np-peek:active{opacity:.4}
 @media (max-height:720px){.np-main>.big{max-width:min(100%,34vh)}.np-main{gap:12px}}
 @media (min-height:760px){.np-main{gap:24px}}
+/* telefono in orizzontale: copertina a sinistra e comandi a destra, tutto in vista senza scorrere */
+@media (max-height:480px) and (orientation:landscape){.np-in{max-width:780px}.np-main{display:grid;grid-template-columns:min(52vh,34vw) minmax(0,1fr);column-gap:32px;row-gap:6px;align-content:center}.np-main>*{grid-column:2}.np-main>.grab,.np-main>.np-head,.np-main>.np-peek{grid-column:1/-1}.np-main>.np-peek{justify-self:center;margin:0;padding-block:2px}
+  .np-main>.big:not(.ghost){grid-column:1;grid-row:3/span 5;align-self:center;margin:0;width:100%;max-width:none}}
 .big.ghost{position:absolute;margin:0;pointer-events:none;transition:none}
 .big{transition:transform .5s var(--ios)}
 /* sotto il dito e durante il cambio brano la copertina non deve avere transizioni sue: resterebbe indietro e poi tornerebbe */
@@ -508,9 +512,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   </div>
   <div id="emptyBox"></div>
   <ul class="list" id="list"></ul>
-  <div class="az" id="az" aria-hidden="true" hidden></div><div class="az-b" id="azB" aria-hidden="true"></div>
   <div class="grid" id="grid" hidden></div>
 </div>
+<div class="az" id="az" aria-hidden="true" hidden></div><div class="az-b" id="azB" aria-hidden="true"></div>
 
 <input type="file" id="upIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="gdUpIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
@@ -692,6 +696,7 @@ const clean=n=>n.replace(/\.[^.]+$/,'').replace(/_/g,' ').replace(/\s+/g,' ').tr
 const dirOf=p=>{const a=(p||'').split('/');a.pop();return a.join('/')};
 const lastSeg=p=>(p||'').split('/').filter(Boolean).pop()||p;
 const uid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const durTxt=t=>t.duration?' · '+fmt(t.duration):'';/* i brani di Drive non hanno la durata finché non si preparano: meglio niente che 0:00 */
 function toast(m,ms=2400){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)}
 function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 
@@ -920,15 +925,20 @@ let persistAsked=false;
 async function askPersist(){if(persistAsked)return;persistAsked=true;try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}}
 
 /* ================= libreria ================= */
-function sorted(arr){const a=[...arr],k=SET.sort,co=(x,y)=>x.localeCompare(y,'it',{numeric:true,sensitivity:'base'});
+function sorted(arr,by){const a=[...arr],k=by||SET.sort,co=(x,y)=>x.localeCompare(y,'it',{numeric:true,sensitivity:'base'});
   if(k==='title')a.sort((x,y)=>co(x.name,y.name));else if(k==='folder')a.sort((x,y)=>co(x.folder,y.folder)||co(x.name,y.name));
   else if(k==='duration')a.sort((x,y)=>(y.duration||0)-(x.duration||0));else if(k==='plays')a.sort((x,y)=>(y.plays||0)-(x.plays||0)||y.added-x.added);
   else a.sort((x,y)=>y.added-x.added);return a}
-function visibleTracks(){if(S.tab==='playlist'){let a=plTracks(S.pl);const q=S.query.trim().toLowerCase();if(q)a=a.filter(t=>t.name.toLowerCase().includes(q)||t.folder.toLowerCase().includes(q));return a}
+/* la ricerca ignora accenti, apostrofi curvi e spazi doppi: "citta" trova "Città" */
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019`]/g,"'").replace(/\s+/g,' ');
+const hit=(t,q)=>{const k=t.name+'|'+t.folder;if(t._fk!==k){Object.defineProperty(t,'_fk',{value:k,writable:true,configurable:true,enumerable:false});Object.defineProperty(t,'_fv',{value:fold(t.name)+'|'+fold(t.folder),writable:true,configurable:true,enumerable:false})}return t._fv.includes(q)};
+function visibleTracks(){if(S.tab==='playlist'){let a=plTracks(S.pl);const q=fold(S.query).trim();if(q)a=a.filter(t=>hit(t,q));return a}
   let a=lib();if(S.tab==='favs')a=a.filter(t=>t.fav);if(S.tab==='folder')a=a.filter(t=>t.folder===S.folder);
-  const q=S.query.trim().toLowerCase();if(q)a=a.filter(t=>t.name.toLowerCase().includes(q)||t.folder.toLowerCase().includes(q));
+  const q=fold(S.query).trim();if(q)a=a.filter(t=>hit(t,q));
   return S.tab==='folder'?folderSort(a):sorted(a)}
-function folderSort(a){return SET.sort==='added'?[...a].sort((x,y)=>x.name.localeCompare(y.name,'it',{numeric:true,sensitivity:'base'})):sorted(a)}
+/* dentro una cartella l'ordine è una scelta a parte: di partenza per titolo */
+const fSort=()=>SET.fsort||(SET.sort==='added'||SET.sort==='folder'?'title':SET.sort);
+function folderSort(a){return sorted(a,fSort())}
 function folders(){const m=new Map();for(const t of lib()){if(!m.has(t.folder))m.set(t.folder,[]);m.get(t.folder).push(t)}
   return[...m.entries()].map(([f,ts])=>({f,ts,dur:ts.reduce((s,t)=>s+(t.duration||0),0)})).sort((a,b)=>a.f.localeCompare(b.f,'it',{numeric:true,sensitivity:'base'}))}
 function techLine(t){const i=t.info||{};if(!SET.tech)return'';if(i.fmt==='WAV'&&i.bits)return`WAV ${i.bits}-bit${i.float?' float':''}`;if(i.lossless)return i.fmt+' lossless';return i.kbps?`${i.fmt} ${i.kbps} kbps`:i.fmt||''}
@@ -953,19 +963,19 @@ let segSig='';
 function renderSeg(){const v=tabsOn(),k=v.join();if(k!==segSig){segSig=k;$('seg').innerHTML=v.map(t=>`<button role="tab" data-tab="${t}" aria-selected="false">${TABS[t]}</button>`).join('')}return v}
 /* lettere a destra: solo quando l'elenco è in ordine di titolo ed è abbastanza lungo, e solo quelle che servono */
 function azKey(n){const c=(String(n||'').trim().normalize('NFD')[0]||'').toUpperCase();return c>='A'&&c<='Z'?c:'#'}
-function azSync(){const A=$('az'),byName=S.tab==='folder'?SET.sort==='added'||SET.sort==='title':(S.tab==='songs'||S.tab==='favs')&&SET.sort==='title';
+function azSync(){const A=$('az'),byName=S.tab==='folder'?fSort()==='title':(S.tab==='songs'||S.tab==='favs')&&SET.sort==='title';
   const m=new Map();if(byName&&!S.query.trim()&&!$('list').hidden&&S.visible.length>=15)for(const id of S.visible){const t=S.byId.get(id),k=t&&azKey(t.name);if(k&&!m.has(k))m.set(k,id)}
   A._m=m;A.hidden=m.size<4;const h=A.hidden?'':[...m.keys()].map(k=>`<span data-k="${k}"><b>${k}</b></span>`).join('');if(A._h!==h){A._h=h;A.innerHTML=h}}
 function render(){renderLib();azSync()}
 function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab)){S.tab=tabs[0];S.folder=S.pl=null}if(S.sel&&viewKey()!==S.selView)selEnd();
   const inFolder=S.tab==='folder',inPl=S.tab==='playlist',sub=inFolder||inPl;
   if(inPl&&(!plGet()[S.pl]||plGet()[S.pl].del)){S.tab=homeTab('playlists');S.pl=null;return render()}
-  const view=S.tab+'|'+(S.folder||'')+'|'+(S.pl||'')+'|'+SET.sort;const animate=view!==lastView;lastView=view;
+  const view=S.tab+'|'+(S.folder||'')+'|'+(S.pl||'')+'|'+(inFolder?fSort():SET.sort);const animate=view!==lastView;lastView=view;
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab||(inFolder&&b.dataset.tab==='folders')||(inPl&&b.dataset.tab==='playlists'))));
   $('seg').style.setProperty('--n',tabs.length);$('seg').style.setProperty('--i',Math.max(0,tabs.indexOf(inFolder?'folders':inPl?'playlists':S.tab)));
   $('seg').hidden=sub||tabs.length<2;$('back').hidden=!sub;$('folderMore').hidden=!sub;$('backL').textContent=backLabel();$('sortBtn').hidden=inPl;
   $('h1').textContent=inFolder?lastSeg(S.folder):inPl?plGet()[S.pl].name:S.tab==='favs'?'Preferiti':S.tab==='folders'?'Cartelle':S.tab==='playlists'?'Playlist':'Libreria';$('navT').textContent=$('h1').textContent;$('navBack').hidden=!sub;
-  $('sortL').textContent=SORTS[SET.sort];
+  $('sortL').textContent=SORTS[inFolder?fSort():SET.sort];
   const L=$('list'),G=$('grid'),E=$('emptyBox'),FH=$('fhead');E.innerHTML='';
   const mine=own();
   const nd=S.tab!=='folders'&&S.tab!=='playlists'?dupeCount():0;
@@ -1041,6 +1051,8 @@ async function cachePut(id,b){const lim=cacheLimit();if(!lim||b.size>lim)return 
   for(const[k]of order){if(used+b.size<=lim)break;if(keep.has(k))continue;used-=cacheIdx[k].size||0;await cacheDel(k)}
   if(used+b.size>lim)return false;
   const ok=await idb.put('blobs',b,'c:'+id);if(ok){cacheIdx[id]={size:b.size,at:Date.now()};saveCacheIdx();askPersist()}return ok}
+/* copie rimaste senza indice (per esempio se iOS chiude il player a metà di una cancellazione): occupano spazio e nessuno le vede */
+async function cacheOrphans(){for(const k of await idb.keys('blobs')){const id=String(k);if(id.startsWith('c:')&&!cacheIdx[id.slice(2)]&&!inflight[id.slice(2)]&&prefetching!==id.slice(2))await idb.del('blobs',k)}}
 async function cacheTrim(){const lim=cacheLimit();const order=Object.entries(cacheIdx).sort((a,b)=>a[1].at-b[1].at);let used=cacheUsed();
   for(const[k]of order){if(used<=lim)break;used-=cacheIdx[k].size||0;await cacheDel(k)}}
 function upcoming(n){const out=[...S.up];for(let i=S.pos+1;i<S.ctx.length&&out.length<n;i++)out.push(S.ctx[i]);
@@ -1054,6 +1066,7 @@ async function preloadNext(){if(native)return;const run=++prefetchRun;
   for(const id of upcoming(cacheLimit()?4:2)){if(run!==prefetchRun)return;const t=S.byId.get(id);if(!t||!isCloud(t)||t.offline||urls[id]||cacheIdx[id])continue;
     prefetching=id;
     try{const b=await cloudBlobOnce(t);if(!S.byId.has(id))continue;
+      if(!t.duration&&!document.hidden)durationOf(b,t.file).then(v=>{if(v>0&&!t.duration&&S.byId.get(id)===t){t.duration=v;saveTrack(t);renderUpNext()}});
       if(!(await cachePut(id,b))&&!urls[id]&&id===upcoming(1)[0]){urls[id]=URL.createObjectURL(typed(b,t.file));shareBlobs[id]=b}}
     catch(e){break}
     finally{if(prefetching===id)prefetching=null}}
@@ -1070,8 +1083,8 @@ async function srcFor(t){if(isCloud(t)&&!urls[t.id]&&!t.offline){const c=await c
 function shuffled(ids,first){const a=ids.filter(i=>i!==first);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}if(first&&ids.includes(first))a.unshift(first);return a}
 /* il brano della lista a cui agganciarsi: quello che suona, o l'ultimo della lista se sta suonando la coda */
 const ctxCur=()=>S.ctx.includes(S.curId)?S.curId:S.ctx[S.pos];
-function startContext(ids,startId,label){if(!audio.src&&!native)jamUnlock();S.ctxBase=[...ids];S.ctx=S.shuffle?shuffled(ids,startId):[...ids];S.pos=Math.max(0,S.ctx.indexOf(startId));S.ctxLabel=label||'';load(S.ctx[S.pos],true)}
-let hushT=0,loadToken=0,artMoved=false;/* la copertina è già arrivata col dito: niente seconda animazione */
+function startContext(ids,startId,label){if(!audio.src&&!native&&jam)jamUnlock();S.ctxBase=[...ids];S.ctx=S.shuffle?shuffled(ids,startId):[...ids];S.pos=Math.max(0,S.ctx.indexOf(startId));S.ctxLabel=label||'';load(S.ctx[S.pos],true)}
+let hushT=0,autoNext=false,viaAuto=false,failN=0,netWait=null,loadToken=0,artMoved=false;/* la copertina è già arrivata col dito: niente seconda animazione */
 /* App iPhone: quando il silenzio lascia il posto al brano iOS sospenderebbe la pagina se l'app è in background.
    Un secondo silenzio resta acceso finché il brano non suona davvero. Nel sito non serve. */
 const inApp=/iPhone/.test(navigator.userAgent)&&!/Safari/.test(navigator.userAgent);const keepAudio=new Audio();keepAudio.loop=true;let keepT=0;
@@ -1101,7 +1114,7 @@ if(native){audio.addEventListener('nativetrack',e=>nativeTrack(e.detail));audio.
 function keepOff(){clearTimeout(keepT);if(!keepAudio.paused)keepAudio.pause()}
 function keepOn(){if(!inApp||native)return;try{silentUrl();if(keepAudio.src!==jamSilentUrl)keepAudio.src=jamSilentUrl;const q=keepAudio.play();if(q&&q.catch)q.catch(()=>{});clearTimeout(keepT);keepT=setTimeout(keepOff,30000)}catch(e){}}
 audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)keepOff()});audio.addEventListener('error',keepOff);
-async function load(id,autoplay,at=0){if(jamHookLoad(id))return;clearTimeout(rvT);cut=null;meant=false;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
+async function load(id,autoplay,at=0){const byAuto=autoNext;autoNext=false;if(jamHookLoad(id))return;viaAuto=byAuto;netWait=null;clearTimeout(rvT);cut=null;meant=false;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id;S.curId=id;S.A=S.B=null;updateAB();
   const mini=$('mini');if(mini.hidden){mini.hidden=false;mini.classList.remove('enter');void mini.offsetWidth;mini.classList.add('enter')}
   updateNow();markPlaying();if(changed&&!artMoved){const b=$('bigArt');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
   /* su iPhone l'app in background resta sveglia solo se suona: mentre preparo il brano faccio partire subito un silenzio,
@@ -1115,7 +1128,7 @@ async function load(id,autoplay,at=0){if(jamHookLoad(id))return;clearTimeout(rvT
   else if(autoplay&&changed&&!jamIsGuest())hushT=setTimeout(()=>{if(my===loadToken&&loadStop!==my&&!audio.paused)hush()},250);
   if(autoplay&&!jamIsGuest())keepOn();
   const src=await srcFor(t);if(my!==loadToken)return;clearTimeout(hushT);if(autoplay&&loadStop===my)autoplay=false;
-  if(src==='__fail'||!src){wantPlay=0;keepOff();audio.loop=false;audio.pause();audio.removeAttribute('src');audio.load();lastPos=0;syncPlay();if(!src)toast('Questo brano non è più salvato sul dispositivo: aggiungilo di nuovo');return}
+  if(src==='__fail'||!src){wantPlay=0;keepOff();audio.loop=false;audio.pause();audio.removeAttribute('src');audio.load();lastPos=0;syncPlay();if(!src)toast('Questo brano non è più salvato sul dispositivo: aggiungilo di nuovo');if(byAuto||navigator.onLine===false)carryOn(t,at,navigator.onLine===false);return}
   if(audio.src===src&&autoplay){try{audio.currentTime=at}catch(e){}audio.play().catch(()=>{});return}
   audio.loop=false;audio.src=src;audio.playbackRate=jamIsGuest()&&jam.st?jam.st.r||1:S.speed;setTimeout(preloadNext,400);if(S.curId===id)$('miniS').textContent=lastSeg(t.folder);if(at)audio.addEventListener('loadedmetadata',()=>{if(my===loadToken)try{audio.currentTime=at}catch(e){}},{once:true});
   if(autoplay){try{await audio.play()}catch(e){if(my===loadToken&&e&&e.name!=='AbortError'){wantPlay=0;syncPlay()}if(e&&e.name==='NotAllowedError'&&!jamIsGuest()&&my===loadToken)toast('Tocca ▶︎ per ascoltare',2200);if(e&&e.name!=='AbortError'&&e.name!=='NotAllowedError'){if(isCloud(t)&&!audio.src.startsWith('blob:'))cloudFallback(t);else playError(t)}}}
@@ -1124,24 +1137,33 @@ async function load(id,autoplay,at=0){if(jamHookLoad(id))return;clearTimeout(rvT
   setMedia(t);
   if(!t.duration&&t.src==='dbx'&&/^wav/.test(extOf(t.file))){try{const w=await parseWav(remoteBlob(t));if(w&&S.byId.has(t.id)&&!t.duration){t.duration=w.duration;saveTrack(t)}}catch(e){}}}
 function playError(t){const i=t.info||{};toast(i.float&&i.bits===64?'Questo WAV è a 64-bit float: riesportalo da Logic a 24-bit':`Non riesco a riprodurre "${t.name}". Prova a riesportarlo da Logic in WAV 24-bit o AAC`,4500)}
+/* un brano non si carica. Se ci si è arrivati da soli a fine canzone si va avanti: senza rete al primo brano già pronto sul telefono,
+   altrimenti al successivo (al massimo 3 di fila). Se l'ha scelto lui si aspetta la rete e riparte da solo */
+const isReady=id=>{const t=S.byId.get(id);return!!t&&(!isCloud(t)||!!t.offline||!!cacheIdx[id]||!!urls[id])};
+function carryOn(t,at,off){if(jam||native||S.curId!==t.id)return false;
+  if(viaAuto&&failN<3){if(off){const k=S.ctx.findIndex((id,i)=>i>S.pos&&id!==t.id&&isReady(id));if(k>0){failN++;S.pos=k;autoNext=true;toast('Senza internet: passo a un brano già pronto',3500);load(S.ctx[k],true);return true}}
+    else if(upcoming(1).length){failN++;toast(`Non riesco a caricare "${t.name}": passo al successivo`,3500);next(true);return true}}
+  if(off)netWait={id:t.id,at:at||0,when:Date.now()};return false}
+audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)failN=0});
+window.addEventListener('online',()=>{const w=netWait;netWait=null;if(w&&w.id===S.curId&&audio.paused&&Date.now()-w.when<600e3)load(w.id,true,w.at);else if(S.curId)setTimeout(preloadNext,1500)});
 const fellBack=new Set();
 async function cloudFallback(t){if(fellBack.has(t.id))return false;fellBack.add(t.id);const id=t.id,at=audio.currentTime||0;
   toast('Carico "'+t.name+'"…',20000);
-  try{const b=(t.offline&&await idb.get('blobs',id))||await cloudBlobOnce(t);if(S.curId!==id)return true;urls[id]=URL.createObjectURL(typed(b,t.file));shareBlobs[id]=b;const rate=audio.playbackRate||1;audio.loop=false;audio.src=urls[id];audio.playbackRate=rate;
+  try{const b=(t.offline&&await idb.get('blobs',id))||await cloudBlobOnce(t);if(S.curId!==id){if($('toast').textContent.startsWith('Carico "'))$('toast').classList.remove('show');return true}urls[id]=URL.createObjectURL(typed(b,t.file));shareBlobs[id]=b;const rate=audio.playbackRate||1;audio.loop=false;audio.src=urls[id];audio.playbackRate=rate;
     if(at)audio.addEventListener('loadedmetadata',()=>{if(S.curId===id)try{audio.currentTime=at}catch(e){}},{once:true});
     try{await audio.play()}catch(e){}toast(audio.paused?'Pronto: tocca play':'In riproduzione',1500)}
-  catch(e){toast(navigator.onLine===false?'Serve internet per questo brano':t.src==='gd'&&!t.gdLink?'Google Drive ha bloccato per un po\' la tua rete: riprova più tardi o con i dati mobili':'Non riesco a caricare "'+t.name+'": riprova tra poco',5000);if(S.curId===id&&!audio.paused)audio.pause()}
+  catch(e){toast(navigator.onLine===false?'Serve internet per questo brano':t.src==='gd'&&!t.gdLink?'Google Drive ha bloccato per un po\' la tua rete: riprova più tardi o con i dati mobili':'Non riesco a caricare "'+t.name+'": riprova tra poco',5000);if(S.curId===id){const off=navigator.onLine===false||e instanceof TypeError;if(!carryOn(t,at,off)&&!audio.paused)audio.pause()}}
   finally{fellBack.delete(id)}
   return true}
 audio.addEventListener('error',()=>{const t=S.byId.get(S.curId);if(!t||!audio.src)return;
   if(isCloud(t)&&!audio.src.startsWith('blob:')){delete tempLinks[t.id];cloudFallback(t);return}
   playError(t)});
 function toggle(){if(jamIsGuest()&&jam.st){jamToggle();return}if(!S.curId){const v=S.visible.length?S.visible:lib().map(t=>t.id);if(v.length)startContext(v,S.shuffle?v[Math.floor(Math.random()*v.length)]:v[0],$('h1').textContent);return}
-  if(audio.paused){if(!audio.src||audio.src===jamSilentUrl){if(!audio.src&&!native)jamUnlock();load(S.curId,true,lastPos);return}revive()}else stopNow()}
-function next(auto){if(!auto&&jamIsGuest()&&!jam.applying){jamRemote('next');return}setTimeout(preloadNext,600);setTimeout(renderUpNext,50);while(S.up.length&&S.up[0]===S.curId)S.up.shift();
+  if(audio.paused){if(!audio.src||audio.src===jamSilentUrl){if(!audio.src&&!native&&jam)jamUnlock();load(S.curId,true,lastPos);return}revive()}else stopNow()}
+function next(auto){if(!auto&&jamIsGuest()&&!jam.applying){jamRemote('next');return}autoNext=!!auto;setTimeout(preloadNext,600);setTimeout(renderUpNext,50);while(S.up.length&&S.up[0]===S.curId)S.up.shift();
   if(S.up.length){const id=S.up.shift();load(id,true);return}
-  if(!S.ctx.length)return;let p=S.pos+1;
-  if(p>=S.ctx.length){if(S.repeat==='all'){p=0}else{if(auto){stopNow();audio.currentTime=0}else{S.pos=S.ctx.length-1;audio.currentTime=0;stopNow()}return}}
+  if(!S.ctx.length){autoNext=false;return}let p=S.pos+1;
+  if(p>=S.ctx.length){if(S.repeat==='all'){p=0}else{autoNext=false;if(auto){stopNow();audio.currentTime=0}else{S.pos=S.ctx.length-1;audio.currentTime=0;stopNow()}return}}
   S.pos=p;load(S.ctx[p],true)}
 /* indietro: la prima volta ricomincia il brano, due tocchi ravvicinati portano al brano precedente */
 let lastPrev=0;
@@ -1173,7 +1195,7 @@ audio.addEventListener('loadedmetadata',()=>{if(audio.src===jamSilentUrl)return;
 let wantPlay=0,wantT=0;
 const isPaused=()=>{if(!audio.paused)return false;if(!wantPlay)return true;const left=1500-(performance.now()-wantPlay);if(left<=0){wantPlay=0;return true}clearTimeout(wantT);wantT=setTimeout(syncPlay,left+20);return false};
 /* pausa voluta: vale anche per il brano che sta ancora caricando */
-let loadStop=0;const stopNow=()=>{wantPlay=0;loadStop=loadToken;audio.pause()};
+let loadStop=0;const stopNow=()=>{wantPlay=0;netWait=null;loadStop=loadToken;audio.pause()};
 let syncP=null;function syncPlay(){const p=isPaused();if(p!==syncP){syncP=p;$('play').innerHTML=ICON[p?'play':'pause'](46);$('miniPlay').innerHTML=ICON[p?'play':'pause'](26);$('np').classList.toggle('paused',p)}
   document.querySelectorAll('.row.playing').forEach(r=>r.classList.toggle('paused',p));
   try{navigator.mediaSession.playbackState=p?'paused':'playing'}catch(e){}savePos()}
@@ -1447,7 +1469,7 @@ $('scrim').onclick=closeSheet;
 function sheetOptions(title,opts,note,head){const inner=(o,i)=>`${o.icon||''}<span class="lbl">${esc(o.label)}</span>${o.hint?`<span class="hint">${esc(o.hint)}</span>`:''}${o.sel?'<span aria-hidden="true">✓</span>':''}`;
   openSheet(`${head||`<h2 class="sh-title">${esc(title)}</h2>`}<div class="opts">${opts.map((o,i)=>o.forId?`<label class="opt" for="${o.forId}" role="button" data-i="${i}">${inner(o,i)}</label>`:`<button class="opt${o.danger?' danger':''}${o.sel?' sel':''}" data-i="${i}">${inner(o,i)}</button>`).join('')}</div>${note?`<p class="note">${esc(note)}</p>`:''}`,
   el=>{mountPickers(el);el.querySelectorAll('.opt[data-i]').forEach(b=>b.addEventListener('click',()=>{const o=opts[+b.dataset.i];if(o.forId){o.fn();return}if(o.confirm&&!b.dataset.armed){b.dataset.armed='1';b.querySelector('.lbl').textContent=o.confirm;return}if(!o.keep)closeSheet();o.fn()}))})}
-const headFor=t=>`<div class="sh-head"><div class="art" id="shArt"></div><div class="txt"><div class="t" style="font-weight:600">${esc(t.name)}</div><div class="s">${esc(lastSeg(t.folder))} · ${fmt(t.duration)}</div></div></div>`;
+const headFor=t=>`<div class="sh-head"><div class="art" id="shArt"></div><div class="txt"><div class="t" style="font-weight:600">${esc(t.name)}</div><div class="s">${esc(lastSeg(t.folder))}${durTxt(t)}</div></div></div>`;
 
 function trackMenu(id){const t=S.byId.get(id);if(!t)return;
   const opts=[
@@ -1523,7 +1545,7 @@ function queueDrag(el,done){const sh=$('sheet');let d=null;
       const L=s.kind==='up'?S.up:S.ctx,b=s.kind==='up'?0:S.pos+1;L.splice(b+s.to,0,L.splice(b+s.i,1)[0]);queueChanged()};
     g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)})}
 function queueSheet(){const cur=S.byId.get(S.curId);const up=S.up.map(id=>S.byId.get(id)).filter(Boolean);const rest=S.ctx.slice(S.pos+1,S.pos+61).map(id=>S.byId.get(id)).filter(Boolean);
-  const item=(t,kind,i)=>`<div class="opt" data-kind="${kind}" data-i="${i}" role="button" tabindex="0"><div class="art" data-a="${t.id}" style="width:40px;height:40px;border-radius:6px;flex:none"></div><span class="lbl"><span class="t" style="display:block;font-size:15px">${esc(t.name)}</span><span class="s">${esc(lastSeg(t.folder))} · ${fmt(t.duration)}</span></span>${kind==='up'?`<button class="x" data-rm="${i}" aria-label="Togli dalla coda">${ICON.x}</button>`:''}${kind==='cur'||jamIsGuest()?'':`${kind==='up'&&!i?'':`<button class="q-act" data-top="${i}" aria-label="Metti in cima alla coda">${ICON.top}</button>`}<span class="q-act q-grip" data-qgrip aria-label="Sposta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></span>`}</div>`;
+  const item=(t,kind,i)=>`<div class="opt" data-kind="${kind}" data-i="${i}" role="button" tabindex="0"><div class="art" data-a="${t.id}" style="width:40px;height:40px;border-radius:6px;flex:none"></div><span class="lbl"><span class="t" style="display:block;font-size:15px">${esc(t.name)}</span><span class="s">${esc(lastSeg(t.folder))}${durTxt(t)}</span></span>${kind==='up'?`<button class="x" data-rm="${i}" aria-label="Togli dalla coda">${ICON.x}</button>`:''}${kind==='cur'||jamIsGuest()?'':`${kind==='up'&&!i?'':`<button class="q-act" data-top="${i}" aria-label="Metti in cima alla coda">${ICON.top}</button>`}<span class="q-act q-grip" data-qgrip aria-label="Sposta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></span>`}</div>`;
   openSheet(`<h2 class="sh-title">Coda</h2>${cur?`<div class="sec">In riproduzione</div><div class="opts">${item(cur,'cur',0).replace('class="opt"','class="opt q-now"')}</div>`:''}
     ${up.length?`<div style="display:flex;justify-content:space-between;align-items:flex-end"><div class="sec">In coda (${up.length})</div><button class="acc" id="clrUp" style="font-size:14px">Svuota</button></div><div class="opts">${up.map((t,i)=>item(t,'up',i)).join('')}</div>`:''}
     <div class="sec">Successivi${S.shuffle?' · casuale':''}${S.repeat==='all'?' · ripeti tutto':''}</div>${rest.length?`<div class="opts">${rest.map((t,i)=>item(t,'ctx',i)).join('')}</div>`:`<p class="note">Dopo questo brano la riproduzione si ferma${S.repeat==='off'?'. Attiva "Ripeti" per ricominciare da capo':''}.</p>`}`,
@@ -1939,7 +1961,7 @@ function gdSettingsHTML(){if(!GD_KEY)return'<p class="note">Google Drive non è 
     <button class="opt" id="gdChange"><span class="lbl">Cambia cartella</span></button>
     <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep2" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>
     <button class="opt danger" id="gdOff"><span class="lbl">Scollega Google Drive</span></button></div>
-    <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso. Quelli salvati dal player o dal menu Condividi vanno nella cartella Ricevuti.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
+    <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso. Quelli salvati dal player o dal menu Condividi vanno nella cartella Studio Player su Google Drive.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
 function gdSettingsMount(el){const g=k=>el.querySelector(k);
   if(g('#gdGo'))g('#gdGo').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,SHEET_GAP)};
   if(g('#gdChange'))g('#gdChange').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,SHEET_GAP)};
@@ -2002,6 +2024,8 @@ async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncin
         tok=r.nextPageToken||''}while(tok)}
     const folderOf=x=>x.rel||SET.gdRoot.name;
     const aud=files.filter(x=>isAudio({name:x.name,type:x.mimeType||''})),imgs=files.filter(x=>isImg({name:x.name,type:x.mimeType||''}));
+    /* un elenco vuoto di colpo è quasi sempre un inciampo di Google: non svuoto la libreria da solo, solo con "Aggiorna ora" */
+    if(!aud.length&&!manual&&S.tracks.filter(t=>t.src==='gd').length>4){ls.set('sp-gd-last',String(Date.now()));return}
     const hid=new Set(hiddenIds()),seen=new Set();let added=0,updated=0;const fresh=[];
     for(const x of aud){const id='gd:'+x.id;if(hid.has(id))continue;seen.add(id);const folder=folderOf(x),hash=x.md5Checksum||x.modifiedTime;let t=S.byId.get(id);
       if(!t){t={id,src:'gd',gdId:x.id,...(x.url?{gdLink:x.url}:{}),hash,name:clean(x.name),file:x.name,folder,size:+x.size||0,added:Math.min(Date.parse(x.createdTime)||Date.now(),Date.parse(x.modifiedTime)||Date.now()),plays:0,fav:false,info:{fmt:extOf(x.name).toUpperCase(),lossless:/^(wav|wave|aif|aiff|aifc|flac)$/.test(extOf(x.name))}};
@@ -2009,7 +2033,7 @@ async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncin
         S.tracks.push(t);S.byId.set(id,t);added++;fresh.push(t);await saveTrack(t)}
       else{let ch=false;if(DATE_FIX[id]&&!t.addedAt){t.added=DATE_FIX[id];t.addedAt=1;ch=true}if((t.gdLink||'')!==(x.url||'')){if(x.url)t.gdLink=x.url;else delete t.gdLink;ch=true}if(t.hash!==hash){t.hash=hash;t.size=+x.size||0;t.file=x.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(x.name).toUpperCase()};await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
         if(t.folder!==folder){t.folder=folder;ch=true}if(ch)await saveTrack(t)}}
-    const gone=S.tracks.filter(t=>t.src==='gd'&&!seen.has(t.id)).map(t=>t.id);if(gone.length)await removeTracks(gone,true);
+    const gone=queue.length?[]:S.tracks.filter(t=>t.src==='gd'&&!seen.has(t.id)).map(t=>t.id);if(gone.length)await removeTracks(gone,true);
     if(own().length&&S.tracks.some(t=>t.demo)){if(S.byId.get(S.curId)?.demo){audio.pause();S.curId=null;$('mini').hidden=true}S.tracks=S.tracks.filter(t=>!t.demo);S.byId=new Map(S.tracks.map(t=>[t.id,t]))}
     const byF={};imgs.forEach(x=>{const f=folderOf(x);(byF[f]=byF[f]||[]).push(x)});
     for(const[f,list]of Object.entries(byF)){const pick=list.find(x=>/^(cover|folder|artwork|front|copertina|album)\b/i.test(x.name))||list[0];const h=pick.md5Checksum||pick.modifiedTime;
@@ -2494,7 +2518,7 @@ const syncQ=()=>$('qClr').classList.toggle('show',!!$('q').value);
 let qT=0;$('q').oninput=e=>{S.query=e.target.value;syncQ();clearTimeout(qT);qT=setTimeout(render,S.tracks.length>150?110:0)};
 $('qClr').addEventListener('pointerdown',e=>e.preventDefault());
 $('qClr').onclick=()=>{const q=$('q');q.value='';S.query='';syncQ();render();q.focus()};
-$('sortBtn').onclick=()=>sheetOptions('Ordina per',Object.entries(SORTS).map(([k,l])=>({label:l,sel:SET.sort===k,fn:()=>{SET.sort=k;saveSet();render()}})));
+$('sortBtn').onclick=()=>{const f=S.tab==='folder';sheetOptions(f?'Ordina nelle cartelle per':'Ordina per',Object.entries(SORTS).filter(([k])=>!f||k!=='folder').map(([k,l])=>({label:l,sel:(f?fSort():SET.sort)===k,fn:()=>{if(f)SET.fsort=k;else{if(!SET.fsort)SET.fsort=fSort();SET.sort=k}saveSet();render()}})))};
 $('playAll').onclick=()=>{if(!S.visible.length)return;if(S.shuffle){S.shuffle=false;syncModes()}startContext(S.visible,S.visible[0],$('h1').textContent)};
 $('shufAll').onclick=()=>{if(!S.visible.length)return;S.shuffle=true;syncModes();startContext(S.visible,S.visible[Math.floor(Math.random()*S.visible.length)],$('h1').textContent)};
 $('addBtn').onclick=addSheet;$('setBtn').onclick=settingsSheet;
@@ -2524,10 +2548,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=101;
+const APP_NUM=102;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224143833';
+const APP_VER='20261224145420';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2644,7 +2668,7 @@ function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document
   try{const r=JSON.parse(ls.get('sp-resume')||'null'),sp=ls.get('sp-pos')||'',si=sp.lastIndexOf('|');if(r&&sp.slice(0,si)===r.id)r.t=+sp.slice(si+1)||0;if(r&&S.byId.has(r.id)){S.ctx=(r.ctx||[]).filter(id=>S.byId.has(id));if(!S.ctx.length)S.ctx=[r.id];S.ctxBase=S.shuffle&&r.base?r.base.filter(id=>S.byId.has(id)):[...S.ctx];S.up=(r.up||[]).filter(id=>S.byId.has(id));const pi=S.ctx.indexOf(r.id);S.pos=pi>=0?pi:Math.max(0,Math.min(r.pos||0,S.ctx.length-1));S.ctxLabel=r.label||'';
     S.curId=r.id;lastPos=r.t||0;$('mini').hidden=false;updateNow();markPlaying();
     const t=S.byId.get(r.id),d=t.duration||0;progress()}}catch(e){}
-  setTimeout(()=>{if(SET.coverStyle!=='tinta')artPNG({name:''})},1800);
+  setTimeout(()=>{if(SET.coverStyle!=='tinta')artPNG({name:''})},1800);setTimeout(()=>cacheOrphans().catch(()=>{}),7000);
   if(native){audio.sync();sysHud(true)}
   /* ora Dropbox vince sui doppioni: i brani Dropbox nascosti come doppioni di Drive tornano visibili (una volta sola) */
   if(SET.uiV!==4){SET.uiV=4;if(!SET.coverStyle||SET.coverStyle==='classica')SET.coverStyle='grafite';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
