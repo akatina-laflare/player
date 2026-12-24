@@ -402,6 +402,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .selecting .row .meta::after{content:"";width:24px;height:24px;margin:8px 6px;flex:none;border-radius:50%;border:2px solid var(--muted);opacity:.55}
 .selecting .row.sel{background:var(--chip)}
 .selecting .row.sel .meta::after{opacity:1;border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
+/* selezione di più cartelle */
+.card .art::after{content:"";position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.28);box-shadow:0 1px 5px rgba(0,0,0,.3);display:none}
+.selecting .card[data-folder] .art::after{display:block}
+.selecting .card.sel .art{outline:3px solid var(--accent);outline-offset:2px}
+.selecting .card.sel .art::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
+.selecting .card.add{opacity:.35;pointer-events:none}
 @media (prefers-reduced-motion: reduce){.selbar,.selact{transition:none}.list.anim .row,.grid.anim .card,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.big,.sheet,.scrim{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
@@ -888,7 +894,7 @@ function render(){if(S.sel&&viewKey()!==S.selView)selEnd();
     $('count').textContent=fs.length?`${fs.length} ${fs.length===1?'cartella':'cartelle'}`:'';
     G.innerHTML=`<button class="card add" data-act="add"><div class="art"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="t">Aggiungi</div><div class="s">Cartella o brani</div></div></button>`+fs.map(o=>`<button class="card" data-folder="${esc(o.f)}"><div class="art" data-fart="${esc(o.f)}"></div><div><div class="t">${esc(lastSeg(o.f))}</div><div class="s">${o.ts.length} ${o.ts.length===1?'brano':'brani'}</div></div></button>`).join('');
     G.classList.toggle('anim',animate);if(animate)[...G.children].slice(0,18).forEach((c,i)=>c.style.animationDelay=(i*35)+'ms');
-    G.querySelectorAll('[data-fart]').forEach(el=>paintFolderArt(el,el.dataset.fart));return}
+    G.querySelectorAll('[data-fart]').forEach(el=>paintFolderArt(el,el.dataset.fart));paintSel();return}
   G.hidden=true;L.hidden=false;$('songTools').hidden=false;
   const v=visibleTracks();S.visible=v.map(t=>t.id);
   if(inFolder){const ts=lib().filter(t=>t.folder===S.folder);FH.hidden=false;
@@ -1560,23 +1566,28 @@ function plMenu(pid){const q=plGet()[pid];if(!q)return;const ts=plTracks(pid);sh
 /* ================= selezione di più brani =================
    Si entra tenendo premuto un brano (o Cmd/Ctrl+clic sul computer); poi ogni tocco aggiunge o toglie. */
 let selLast=null;
-const nBr=n=>n===1?'1 brano':n+' brani';
-/* prima i brani visibili, nell'ordine della lista, poi quelli selezionati ma nascosti dalla ricerca */
-const selIds=()=>{if(!S.sel)return[];const v=S.visible.filter(i=>S.sel.has(i)),k=new Set(v);return[...v,...[...S.sel].filter(i=>!k.has(i)&&S.byId.has(i))]};
-const selTracks=()=>selIds().map(i=>S.byId.get(i)).filter(Boolean);
-function selAdd(id){if(!S.byId.has(id))return;if(!S.sel){S.sel=new Set();S.selView=viewKey();document.body.classList.add('selecting')}S.sel.add(id);selLast=id;paintSel()}
+const nBr=n=>n===1?'1 brano':n+' brani',nCart=n=>n===1?'1 cartella':n+' cartelle';
+/* nella scheda Cartelle S.sel contiene nomi di cartelle, altrove id di brani: le azioni lavorano sempre sui brani */
+const selF=()=>S.selView.startsWith('folders|');
+const selHas=k=>selF()?lib().some(t=>t.folder===k):S.byId.has(k);
+const selShown=()=>selF()?folders().map(o=>o.f):S.visible;
+/* prima quello che si vede, nell'ordine dello schermo, poi i brani selezionati ma nascosti dalla ricerca */
+const selKeys=()=>{if(!S.sel)return[];const v=selShown().filter(i=>S.sel.has(i)),k=new Set(v);return[...v,...[...S.sel].filter(i=>!k.has(i)&&selHas(i))]};
+const selTracks=()=>selF()?selKeys().flatMap(f=>folderSort(lib().filter(t=>t.folder===f))):selKeys().map(i=>S.byId.get(i)).filter(Boolean);
+function selAdd(id){if(!S.sel){S.selView=viewKey();if(!selHas(id))return;S.sel=new Set();document.body.classList.add('selecting')}else if(!selHas(id))return;S.sel.add(id);selLast=id;paintSel()}
 function selToggle(id){if(S.sel&&S.sel.has(id)){S.sel.delete(id);selLast=id;if(!S.sel.size)selEnd();else paintSel()}else selAdd(id)}
-function selRange(id){const a=S.visible.indexOf(selLast),b=S.visible.indexOf(id);if(!S.sel||a<0||b<0){selAdd(id);return}for(let i=Math.min(a,b);i<=Math.max(a,b);i++)S.sel.add(S.visible[i]);selLast=id;paintSel()}
-function selEnd(){if(!S.sel)return;S.sel=null;document.body.classList.remove('selecting');$('list').querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));$('list').querySelectorAll('.row[aria-pressed]').forEach(r=>r.removeAttribute('aria-pressed'))}
-function paintSel(){if(!S.sel)return;for(const i of S.sel)if(!S.byId.has(i))S.sel.delete(i);if(!S.sel.size){selEnd();return}
-  $('list').querySelectorAll('.row').forEach(r=>{const on=S.sel.has(r.dataset.id);r.classList.toggle('sel',on);r.setAttribute('aria-pressed',String(on))});
-  const ts=selTracks(),n=ts.length,cl=ts.filter(isCloud);$('selN').textContent=n===1?'1 selezionato':n+' selezionati';
-  $('selAll').textContent=S.visible.every(i=>S.sel.has(i))?'Nessuno':'Tutti';
+function selRange(id){const v=S.sel?selShown():[],a=v.indexOf(selLast),b=v.indexOf(id);if(a<0||b<0){selAdd(id);return}for(let i=Math.min(a,b);i<=Math.max(a,b);i++)S.sel.add(v[i]);selLast=id;paintSel()}
+const selEls=()=>document.querySelectorAll('#list .row,#grid .card[data-folder]');
+function selEnd(){if(!S.sel)return;S.sel=null;document.body.classList.remove('selecting');selEls().forEach(r=>{r.classList.remove('sel');r.removeAttribute('aria-pressed')})}
+function paintSel(){if(!S.sel)return;for(const i of S.sel)if(!selHas(i))S.sel.delete(i);if(!S.sel.size){selEnd();return}
+  selEls().forEach(r=>{const on=S.sel.has(r.dataset.id||r.dataset.folder);r.classList.toggle('sel',on);r.setAttribute('aria-pressed',String(on))});
+  const ts=selTracks(),n=ts.length,cl=ts.filter(isCloud);$('selN').textContent=selF()?nCart(S.sel.size)+' · '+nBr(n):n===1?'1 selezionato':n+' selezionati';
+  $('selAll').textContent=selShown().every(i=>S.sel.has(i))?'Nessuno':'Tutti';
   const fav=ts.every(t=>t.fav),off=cl.length&&cl.every(t=>t.offline);
   const B=[['play',ICON.play(22),'Ascolta'],['queue',ICON.queueAdd,'In coda'],['pl',ICON.playNext,'Playlist'],['fav',ICON.heart(22,fav),fav?'Togli':'Preferiti'],['dl',off?ICON.cloud:ICON.dl,off?'Solo online':'Scarica'],['del',ICON.trash,'Elimina']];
   $('selAct').innerHTML=B.map(([k,i,l])=>`<button data-s="${k}"${k==='del'?' class="danger"':''}${k==='dl'&&!cl.length?' disabled':''}${k==='fav'&&fav?' aria-label="Togli dai preferiti"':k==='dl'&&off?' aria-label="Togli dal telefono"':''}>${i}<span>${l}</span></button>`).join('')}
 $('selX').onclick=selEnd;
-$('selAll').onclick=()=>{if(!S.sel)return;if(S.visible.every(i=>S.sel.has(i)))selEnd();else{S.visible.forEach(i=>S.sel.add(i));paintSel()}};
+$('selAll').onclick=()=>{if(!S.sel)return;const v=selShown();if(v.every(i=>S.sel.has(i)))selEnd();else{v.forEach(i=>S.sel.add(i));paintSel()}};
 $('selAct').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||!S.sel)return;const ts=selTracks(),ids=ts.map(t=>t.id),k=b.dataset.s;if(!ids.length)return;
   if(k==='play'){selEnd();startContext(ids,ids[0],'Selezione')}
   else if(k==='queue'){selEnd();queueMany(ids)}
@@ -1597,7 +1608,7 @@ async function keepMany(ts){if(keepingMany){toast('Sto già scaricando, aspetta 
   finally{keepingMany=false;P.hidden=true}
   toast(bad||ok<q.length?`Scaricati ${ok} di ${q.length}: per gli altri controlla connessione e spazio`:nBr(ok)+(ok===1?' scaricato':' scaricati')+': si sentono anche senza internet',3500)}
 function deleteSheet(ts){const pl=S.tab==='playlist'?S.pl:null,n=nBr(ts.length),cl=ts.some(isCloud),loc=ts.some(t=>!isCloud(t));
-  sheetOptions(n,[
+  sheetOptions(S.sel&&selF()?nCart(S.sel.size)+' · '+n:n,[
     ...(pl?[{icon:ICON.x,label:'Togli dalla playlist',fn:()=>{const x=new Set(ts.map(t=>t.id)),o=plGet(),q=o[pl];if(!q)return;q.ids=(q.ids||[]).filter(i=>!x.has(i));q.at=Date.now();plSave(o);selEnd();render();toast(n+(ts.length===1?' tolto':' tolti')+' dalla playlist',1800)}}]:[]),
     {icon:ICON.trash,label:ts.length===1?'Elimina dal player':`Elimina ${n} dal player`,danger:true,fn:async()=>{selEnd();trashAdd(ts);await removeTracks(ts.map(t=>t.id),true);toast(n+(ts.length===1?' eliminato':' eliminati')+' dal player',2400)}}],
     [cl?'I file nel cloud non vengono toccati: puoi ripristinarli da Impostazioni › Eliminati.':'',loc?(cl?'I brani salvati solo qui invece si cancellano: resta il file originale.':'Si cancella solo la copia nel player: il file originale resta dov\'era.'):''].filter(Boolean).join(' '))}
@@ -2212,7 +2223,16 @@ $('navSet').onclick=settingsSheet;$('navAdd').onclick=addSheet;$('navBack').oncl
     if(y<80||acc<-24)m.classList.remove('compact');else if(acc>36&&window.innerHeight+y<document.documentElement.scrollHeight-4)m.classList.add('compact')},{passive:true})})();
 $('back').onclick=goBack;
 $('folderMore').onclick=()=>{if(S.tab==='playlist')plMenu(S.pl);else folderMenu(S.folder)};
-$('grid').onclick=e=>{if(e.target.closest('[data-act]'))return;const q=e.target.closest('[data-pl]');if(q){openPl(q.dataset.pl);return}const c=e.target.closest('[data-folder]');if(c)openFolder(c.dataset.folder)};
+$('grid').onclick=e=>{if(e.target.closest('[data-act]'))return;const q=e.target.closest('[data-pl]');if(q){openPl(q.dataset.pl);return}const c=e.target.closest('[data-folder]');if(!c)return;const f=c.dataset.folder;
+  if(S.sel||e.metaKey||e.ctrlKey){if(e.shiftKey)selRange(f);else selToggle(f)}else openFolder(f)};
+/* tenere premuta una cartella: selezione di più cartelle */
+(()=>{const G=$('grid');let h=0,x=0,y=0,done=false;const stop=()=>{clearTimeout(h);h=0};
+  G.addEventListener('touchstart',e=>{stop();done=false;const c=e.target.closest('[data-folder]');if(!c||S.sel||e.touches.length>1)return;const f=c.dataset.folder;x=e.touches[0].clientX;y=e.touches[0].clientY;
+    h=setTimeout(()=>{h=0;done=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(z){}selAdd(f)},480)},{passive:true});
+  G.addEventListener('touchmove',e=>{const t=e.touches[0];if(h&&Math.hypot(t.clientX-x,t.clientY-y)>10)stop()},{passive:true});
+  G.addEventListener('touchcancel',()=>{stop();done=false},{passive:true});
+  G.addEventListener('touchend',e=>{stop();if(done)e.preventDefault();done=false});
+  G.addEventListener('contextmenu',e=>{if((h||done||S.sel)&&e.target.closest('[data-folder]'))e.preventDefault()})})();
 $('list').addEventListener('click',e=>{if(S.sel||e.metaKey||e.ctrlKey){const r=e.target.closest('.row');if(r){if(e.shiftKey)selRange(r.dataset.id);else selToggle(r.dataset.id)}return}if(e.target.closest('[data-grip]'))return;const m=e.target.closest('[data-more]');if(m){e.stopPropagation();trackMenu(m.dataset.more);return}
   const r=e.target.closest('.row');if(!r)return;const id=r.dataset.id;if(id===S.curId){if(audio.paused)toggle();openNp();return}startContext(S.visible,id,$('h1').textContent)});
 $('list').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const r=e.target.closest('.row');if(r&&e.target===r)r.click()});
@@ -2255,7 +2275,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224082736';
+const APP_VER='20261224083111';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
