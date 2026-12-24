@@ -141,7 +141,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .cov-classica .cover-note{color:var(--cov-note)}
 .cov-classica .art:not([style*="url("]){box-shadow:inset 0 0 0 1px rgba(127,127,135,.18)}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:18px 14px;margin-top:8px}
 .card{display:flex;flex-direction:column;gap:6px;text-align:left;min-width:0}
 .card .art{width:100%;aspect-ratio:1;max-width:100%;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
 .card .t{font-size:15px;font-weight:500}
@@ -1068,6 +1068,11 @@ function upcoming(n){const out=[...S.up];for(let i=S.pos+1;i<S.ctx.length&&out.l
   if(out.length<n&&S.repeat==='all')for(let i=0;i<S.ctx.length&&out.length<n;i++)out.push(S.ctx[i]);return out.slice(0,n).filter(id=>id&&id!==S.curId)}
 let prefetching=null,prefetchRun=0;const inflight={};
 function cloudBlobOnce(t){if(!inflight[t.id])inflight[t.id]=cloudBlob(t).finally(()=>{setTimeout(()=>{delete inflight[t.id]},0)});return inflight[t.id]}
+/* un brano scelto a mano suona in diretta dalla rete: dopo 30 secondi di ascolto ne tengo una copia, così la prossima volta parte subito,
+   si sente anche senza rete e si condivide al primo tocco. Prima vengono i brani successivi */
+async function keepHeard(t){if(native||jam||!cacheLimit()||!isCloud(t)||t.offline||cacheIdx[t.id]||urls[t.id]||navigator.onLine===false)return;
+  for(let i=0;i<20&&prefetching;i++)await new Promise(r=>setTimeout(r,1500));
+  if(cacheIdx[t.id]||!S.byId.has(t.id))return;try{const b=await cloudBlobOnce(t);if(S.byId.has(t.id))await cachePut(t.id,b)}catch(e){}}
 function trimUrls(){const keep=new Set([S.curId,...upcoming(2)]);const ks=Object.keys(urls).filter(k=>!keep.has(k));
   while(ks.length>1){const k=ks.shift();URL.revokeObjectURL(urls[k]);delete urls[k];delete shareBlobs[k]}}
 async function preloadNext(){if(native)return;const run=++prefetchRun;
@@ -1197,7 +1202,7 @@ function revive(){const id=S.curId,at=audio.currentTime||0;clearTimeout(rvT);con
   const again=()=>{if(S.curId!==id)return;if(!audio.paused)audio.removeAttribute('src');load(id,true,at)};
   rvT=setTimeout(()=>{if(S.curId!==id)return;if(audio.paused){again();return}
     rvT=setTimeout(()=>{if(S.curId===id&&!audio.paused&&audio.readyState<3&&Math.abs(audio.currentTime-at)<.05)again()},3500)},1200)}
-audio.addEventListener('timeupdate',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&!audio.src.startsWith('native:')&&counted!==t.id&&audio.currentTime>Math.min(30,(audio.duration||60)/2)){counted=t.id;if(t.own==null)t.own=t.plays||0;t.own++;t.plays=(t.plays||0)+1;saveTrack(t);if(isCloud(t))syncDirty()}abCheck()});
+audio.addEventListener('timeupdate',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&!audio.src.startsWith('native:')&&counted!==t.id&&audio.currentTime>Math.min(30,(audio.duration||60)/2)){counted=t.id;if(t.own==null)t.own=t.plays||0;t.own++;t.plays=(t.plays||0)+1;saveTrack(t);if(isCloud(t)){syncDirty();keepHeard(t)}}abCheck()});
 audio.addEventListener('loadedmetadata',()=>{if(audio.src===jamSilentUrl)return;const t=S.byId.get(S.curId);if(t&&isFinite(audio.duration)&&Math.abs((t.duration||0)-audio.duration)>1){t.duration=audio.duration;saveTrack(t)}progress()});
 /* tra un brano e l'altro l'audio risulta fermo per un attimo: se il nuovo sta per partire non mostro la pausa,
    altrimenti icone e copertina sfarfallano */
@@ -1448,7 +1453,7 @@ function savePos(){if(!S.curId)return;const t=S.byId.get(S.curId);if(!t||t.demo)
 
 /* ================= fogli dal basso ================= */
 const SHEET_GAP=190;let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e chiusura: chi aspetta la rete sa se il suo foglio è ancora aperto */
-function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;
+function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;if(!sh.classList.contains('show'))sh.scrollTop=0;/* un foglio nuovo parte dall'alto, non da dove si era fermato quello prima */
   requestAnimationFrame(()=>{if(g!==sheetGen)return;sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
   const f=$('sheetIn').querySelector('input.field');if(f)setTimeout(()=>f.focus(),250)}
 function parkInputs(){['fileIn','dirIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
@@ -2560,10 +2565,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=103;
+const APP_NUM=104;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224150457';
+const APP_VER='20261224160959';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
