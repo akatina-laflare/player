@@ -1011,7 +1011,7 @@ const cacheUsed=()=>Object.values(cacheIdx).reduce((a,c)=>a+(c.size||0),0);
 async function cacheGet(id){if(!cacheIdx[id])return null;const b=await idb.get('blobs','c:'+id);if(!b){delete cacheIdx[id];saveCacheIdx();return null}cacheIdx[id].at=Date.now();saveCacheIdx();return b}
 async function cacheDel(id){if(!cacheIdx[id])return;delete cacheIdx[id];saveCacheIdx();await idb.del('blobs','c:'+id)}
 async function cachePut(id,b){const lim=cacheLimit();if(!lim||b.size>lim)return false;
-  const keep=new Set([S.curId,...upcoming(3)]);
+  const keep=new Set([S.curId,...upcoming(5)]);
   const order=Object.entries(cacheIdx).sort((a,b)=>a[1].at-b[1].at);let used=cacheUsed();
   for(const[k]of order){if(used+b.size<=lim)break;if(keep.has(k))continue;used-=cacheIdx[k].size||0;await cacheDel(k)}
   if(used+b.size>lim)return false;
@@ -1025,7 +1025,8 @@ function cloudBlobOnce(t){if(!inflight[t.id])inflight[t.id]=cloudBlob(t).finally
 function trimUrls(){const keep=new Set([S.curId,...upcoming(2)]);const ks=Object.keys(urls).filter(k=>!keep.has(k));
   while(ks.length>1){const k=ks.shift();URL.revokeObjectURL(urls[k]);delete urls[k];delete shareBlobs[k]}}
 async function preloadNext(){if(native)return;const run=++prefetchRun;
-  for(const id of upcoming(2)){if(run!==prefetchRun)return;const t=S.byId.get(id);if(!t||!isCloud(t)||t.offline||urls[id]||cacheIdx[id])continue;
+  /* 4 brani pronti in anticipo, così anche saltandone più di uno partono subito; con la memoria veloce spenta ne restano 2 */
+  for(const id of upcoming(cacheLimit()?4:2)){if(run!==prefetchRun)return;const t=S.byId.get(id);if(!t||!isCloud(t)||t.offline||urls[id]||cacheIdx[id])continue;
     prefetching=id;
     try{const b=await cloudBlobOnce(t);if(!S.byId.has(id))continue;
       if(!(await cachePut(id,b))&&!urls[id]&&id===upcoming(1)[0]){urls[id]=URL.createObjectURL(typed(b,t.file));shareBlobs[id]=b}}
@@ -2464,7 +2465,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224121957';
+const APP_VER='20261224122238';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
