@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://*.dropboxusercontent.com https://www.googleapis.com https://*.googleusercontent.com; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://*.dropboxusercontent.com https://www.googleapis.com https://*.googleusercontent.com https://ntfy.sh; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data: https://*.dropboxusercontent.com https://www.googleapis.com https://*.googleusercontent.com https://studio-ponte.dario-ciancio28.workers.dev; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://*.dropboxusercontent.com https://www.googleapis.com https://*.googleusercontent.com https://studio-ponte.dario-ciancio28.workers.dev https://ntfy.sh; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -985,7 +985,7 @@ async function cloudFallback(t){if(fellBack.has(t.id))return false;fellBack.add(
   try{const b=(t.offline&&await idb.get('blobs',id))||await cloudBlobOnce(t);if(S.curId!==id)return true;urls[id]=URL.createObjectURL(typed(b,t.file));shareBlobs[id]=b;audio.loop=false;audio.src=urls[id];
     if(at)audio.addEventListener('loadedmetadata',()=>{if(S.curId===id)try{audio.currentTime=at}catch(e){}},{once:true});
     try{await audio.play()}catch(e){}toast(audio.paused?'Pronto: tocca play':'In riproduzione',1500)}
-  catch(e){toast(navigator.onLine===false?'Serve internet per questo brano':t.src==='gd'?'Google Drive ha bloccato per un po\' la tua rete: riprova più tardi o con i dati mobili':'Non riesco a caricare "'+t.name+'": riprova tra poco',5000);if(S.curId===id&&!audio.paused)audio.pause()}
+  catch(e){toast(navigator.onLine===false?'Serve internet per questo brano':t.src==='gd'&&!t.gdLink?'Google Drive ha bloccato per un po\' la tua rete: riprova più tardi o con i dati mobili':'Non riesco a caricare "'+t.name+'": riprova tra poco',5000);if(S.curId===id&&!audio.paused)audio.pause()}
   finally{fellBack.delete(id)}
   return true}
 audio.addEventListener('error',()=>{const t=S.byId.get(S.curId);if(!t||!audio.src)return;
@@ -1357,7 +1357,7 @@ async function settingsSheet(){
     const p=el.querySelector('#persist');if(p)p.onclick=async()=>{let ok=false;try{ok=await navigator.storage.persist()}catch(e){}toast(ok?'Brani protetti':'Il browser non lo permette qui: aggiungi il player alla schermata Home');if(ok)settingsSheet()};
     dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};
     const gst=el.querySelector('#gdStatus');if(gst){const t=S.tracks.find(x=>x.src==='gd');const t0=Date.now();
-      (t?fetch(gdUrl(t),{headers:{Range:'bytes=0-1'}}).then(r=>{if(!r.ok&&r.status!==206)throw 0}):Promise.reject()).then(()=>{gst.textContent=`Drive risponde (${Date.now()-t0} ms): i brani si preparano normalmente.`},()=>{gst.textContent=t?'Drive al momento non risponde da questa rete (blocco temporaneo di Google). Con i dati mobili dovrebbe funzionare; il blocco passa da solo.':''})}
+      (t?fetch(gdUrl(t),{headers:{Range:'bytes=0-1'}}).then(r=>{if(!r.ok&&r.status!==206)throw 0}):Promise.reject()).then(()=>{gst.textContent=`Drive risponde (${Date.now()-t0} ms): i brani si preparano normalmente.`},()=>{gst.textContent=t&&t.gdLink?'Drive al momento non risponde: riprova tra poco.':t?'Drive al momento non risponde da questa rete (blocco temporaneo di Google). Con i dati mobili dovrebbe funzionare; il blocco passa da solo.':''})}
     el.querySelectorAll('#cacheSeg button').forEach(b=>b.onclick=async()=>{SET.cacheMB=+b.dataset.mb;saveSet();el.querySelectorAll('#cacheSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));await cacheTrim();if(SET.cacheMB)preloadNext()});
     const cc=el.querySelector('#cacheClr');if(cc)cc.onclick=async()=>{for(const k of Object.keys(cacheIdx))await cacheDel(k);closeSheet();toast('Memoria svuotata')};
     const dd=el.querySelector('#dedupe');if(dd)dd.onclick=()=>{closeSheet();dedupe(false)};
@@ -1596,7 +1596,17 @@ const cloudRange=(t,a,b)=>t.src==='gd'?gdRange(t,a,b):dbxDownload(acctFor(t),t.d
 /* ================= Google Drive (cartella condivisa con link) ================= */
 const GD_KEY='AIzaSyBVooJnclRD09pgGIZR1cwQW-Hu05R9IUk';
 const GD='https://www.googleapis.com/drive/v3/';
-const gdUrl=t=>`${GD}files/${encodeURIComponent(t.gdId)}?alt=media&key=${GD_KEY}`;
+/* Ponte privato (Cloudflare): entra nel Drive di Dario una volta sola, rinnova l'accesso da solo e serve i brani di una cartella privata.
+   sp-gd-key è la chiave di questo dispositivo; ogni brano ha un indirizzo firmato (gdLink) rinnovato a ogni aggiornamento. */
+const GD_BRIDGE='https://studio-ponte.dario-ciancio28.workers.dev';
+const gdKey=()=>ls.get('sp-gd-key')||'';
+const gdPriv=()=>!!(SET.gdRoot&&SET.gdRoot.bridge);
+const gdLogin=()=>{savePos();location.href=GD_BRIDGE+'/login'};
+async function gdList(f,tok){if(!gdPriv())return gdApi('files',{q:`'${f.id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime,createdTime)',pageSize:'1000',includeItemsFromAllDrives:'true',...(tok?{pageToken:tok}:{})});
+  const u=new URL(GD_BRIDGE+'/list');if(f.dir){u.searchParams.set('id',f.id);u.searchParams.set('s',f.dir)}if(tok)u.searchParams.set('page',tok);
+  for(let i=0;;i++){let r=null;try{r=await fetch(u,{headers:{Authorization:'Bearer '+gdKey()}})}catch(e){}
+    if(r&&r.ok)return r.json();const st=r?r.status:0;if(i>=2||(st&&st<500))throw Object.assign(new Error('gd '+st),{status:st});await new Promise(z=>setTimeout(z,600*(i+1)))}}
+const gdUrl=t=>t.gdLink?GD_BRIDGE+t.gdLink:`${GD}files/${encodeURIComponent(t.gdId)}?alt=media&key=${GD_KEY}`;
 async function gdApi(path,params){const u=new URL(GD+path);Object.entries({...params,key:GD_KEY,supportsAllDrives:'true'}).forEach(([k,v])=>u.searchParams.set(k,v));
   const r=await fetch(u);if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw Object.assign(new Error('gd '+r.status+' '+m),{status:r.status})}return r.json()}
 async function gdRange(t,a,b){const r=await fetch(gdUrl(t),{headers:{Range:`bytes=${a}-${b}`}});if(!r.ok&&r.status!==206)throw new Error('gd '+r.status);return r.arrayBuffer()}
@@ -1608,22 +1618,25 @@ async function gdUse(id,quiet){if(!GD_KEY){toast('Google Drive non è ancora con
     SET.gdRoot={id:f.id,name:f.name};saveSet();if(!quiet)toast('Cartella collegata: '+f.name);gdSync(true);return true}
   catch(e){toast(e.status===404?'Cartella non trovata: controlla che sia condivisa con "Chiunque abbia il link"':'Google Drive non risponde: riprova',4500);return false}}
 function gdConnectSheet(){openSheet(`<h2 class="sh-title">Cartella Google Drive</h2>
+    <div class="opts"><button class="opt" id="gdIn2">${ICON.cloud}<span class="lbl">Accedi con Google</span><span class="hint">una volta sola</span></button></div>
+    <p class="note">Collega la cartella privata "Studio Player". Vale solo per il proprietario dei brani.</p>
+    <div class="sec">Oppure una cartella condivisa</div>
     <p class="note">Su Google Drive tieni premuto sulla cartella dei brani › <b>Condividi</b> › <b>Accesso generale</b>: <b>Chiunque abbia il link</b> (Visualizzatore). Poi copia il link e incollalo qui.</p>
     <input class="field" id="gdIn" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
     <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gdC">Annulla</button><button class="btn" id="gdS">Collega</button></div>
     <p class="note">Chi ha il link della cartella può ascoltare i brani: dallo solo a chi vuoi tu. Il player legge e basta, non modifica nulla su Drive.</p>`,
-  el=>{const f=el.querySelector('#gdIn');const go=async()=>{const id=gdParse(f.value);if(!id){toast('Questo non sembra il link di una cartella Drive');return}const b=el.querySelector('#gdS');b.disabled=true;b.textContent='Controllo…';if(await gdUse(id))closeSheet();else{b.disabled=false;b.textContent='Collega'}};
+  el=>{el.querySelector('#gdIn2').onclick=gdLogin;const f=el.querySelector('#gdIn');const go=async()=>{const id=gdParse(f.value);if(!id){toast('Questo non sembra il link di una cartella Drive');return}const b=el.querySelector('#gdS');b.disabled=true;b.textContent='Controllo…';if(await gdUse(id))closeSheet();else{b.disabled=false;b.textContent='Collega'}};
     el.querySelector('#gdS').onclick=go;el.querySelector('#gdC').onclick=closeSheet;f.onkeydown=e=>{if(e.key==='Enter')go()}})}
 function gdSettingsHTML(){if(!GD_KEY)return'<p class="note">Google Drive non è ancora configurato in questo player.</p>';
   if(!SET.gdRoot)return`<div class="opts"><button class="opt" id="gdGo">${ICON.cloud}<span class="lbl">Collega una cartella</span></button></div>`;
   const link=REDIR+'?gd='+SET.gdRoot.id;
   return`<div class="opts"><div class="opt"><span class="lbl">Cartella<span class="s" style="display:block;margin-top:2px">${esc(SET.gdRoot.name)}</span></span></div>
     <button class="opt" id="gdNow"><span class="lbl">Aggiorna ora</span></button>
-    <button class="opt" id="gdLink">${ICON.share}<span class="lbl">Invia il player con i brani</span><span class="hint">per il tuo amico</span></button>
+    ${gdPriv()?'':`<button class="opt" id="gdLink">${ICON.share}<span class="lbl">Invia il player con i brani</span><span class="hint">per il tuo amico</span></button>`}
     <button class="opt" id="gdChange"><span class="lbl">Cambia cartella</span></button>
     <div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep2" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>
     <button class="opt danger" id="gdOff"><span class="lbl">Scollega Google Drive</span></button></div>
-    <p class="note">"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.</p>`}
+    <p class="note">${gdPriv()?'Cartella privata: i brani li vedi solo tu, sui dispositivi dove hai fatto l\'accesso.':'"Invia il player con i brani" manda un link che apre il player già collegato a questa cartella. Chi riceve il player senza quel link lo trova vuoto.'}</p>`}
 function gdSettingsMount(el){const g=k=>el.querySelector(k);
   if(g('#gdGo'))g('#gdGo').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,320)};
   if(g('#gdChange'))g('#gdChange').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,320)};
@@ -1633,36 +1646,42 @@ function gdSettingsMount(el){const g=k=>el.querySelector(k);
     try{if(navigator.share){await navigator.share({title:'Studio Player',text:'Ascolta i nostri pezzi',url:link});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(link);toast('Link copiato')}catch(e){toast(link,6000)}};
   const off=g('#gdOff');if(off)off.onclick=async()=>{if(!off.dataset.armed){off.dataset.armed='1';off.querySelector('.lbl').textContent='Tocca di nuovo: i brani di Drive spariscono dal player';return}
-    closeSheet();delete SET.gdRoot;saveSet();await removeTracks(S.tracks.filter(t=>t.src==='gd').map(t=>t.id),true);ls.set('sp-hidden',JSON.stringify(hiddenIds().filter(x=>!String(x).startsWith('gd:'))));toast('Google Drive scollegato');if(SET.dbxFolders&&SET.dbxFolders.length)dbxSync(true)}}
-async function gdBoot(){const q=new URLSearchParams(location.search);const id=q.get('gd');
+    closeSheet();delete SET.gdRoot;ls.del('sp-gd-key');saveSet();await removeTracks(S.tracks.filter(t=>t.src==='gd').map(t=>t.id),true);ls.set('sp-hidden',JSON.stringify(hiddenIds().filter(x=>!String(x).startsWith('gd:'))));toast('Google Drive scollegato');if(SET.dbxFolders&&SET.dbxFolders.length)dbxSync(true)}}
+async function gdBoot(){const q=new URLSearchParams(location.search);const id=q.get('gd'),h=new URLSearchParams(location.hash.slice(1));
+  if(h.has('gk')||h.has('gderr')){history.replaceState(null,'',REDIR);const er=h.get('gderr');
+    if(er)toast(er==='account'?'Hai scelto un altro account Google: usa quello dei brani':er==='permesso'?'Google non ha dato il permesso di leggere Drive: riprova e lascia la spunta attiva':'Accesso a Google annullato',5000);
+    else{ls.set('sp-gd-key',h.get('gk'));if(!gdPriv()){SET.gdRoot={id:'privata',name:'Studio Player',bridge:1};saveSet()}toast('Google Drive collegato');gdSync(true);return}}
   if(id){history.replaceState(null,'',REDIR);if(!SET.gdRoot||SET.gdRoot.id!==id){if(SET.gdRoot)await removeTracks(S.tracks.filter(t=>t.src==='gd').map(t=>t.id),true);await gdUse(id);return}}
   if(SET.gdRoot)gdSync(false)}
+let gdAsked=false;
+function gdAsk(manual){if(gdAsked&&!manual)return;gdAsked=true;openSheet('<h2 class="sh-title">Ricollega Google Drive</h2><p class="note">Google ha chiuso l\'accesso (succede per esempio se cambi password o togli il permesso). Basta rientrare una volta: i brani e le playlist restano al loro posto.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gaC">Dopo</button><button class="btn" id="gaS">Accedi con Google</button></div>',
+  el=>{el.querySelector('#gaS').onclick=gdLogin;el.querySelector('#gaC').onclick=closeSheet})}
 let gdSyncing=false;
 async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncing=true;
   const P=$('prog'),PT=$('progT'),PB=$('progBar');if(manual){P.hidden=false;PT.textContent='Controllo Google Drive…';PB.style.width='15%'}
   try{const files=[];const queue=[{id:SET.gdRoot.id,rel:''}];let guard=0;
     while(queue.length&&guard++<300){const f=queue.shift();let tok='';
-      do{const r=await gdApi('files',{q:`'${f.id}' in parents and trashed=false`,fields:'nextPageToken,files(id,name,mimeType,size,md5Checksum,modifiedTime,createdTime)',pageSize:'1000',includeItemsFromAllDrives:'true',...(tok?{pageToken:tok}:{})});
-        for(const x of r.files||[]){if(x.mimeType==='application/vnd.google-apps.folder')queue.push({id:x.id,rel:f.rel?f.rel+'/'+x.name:x.name});else files.push({...x,rel:f.rel})}
+      do{const r=await gdList(f,tok);
+        for(const x of r.files||[]){if(x.mimeType==='application/vnd.google-apps.folder')queue.push({id:x.id,dir:x.dir,rel:f.rel?f.rel+'/'+x.name:x.name});else files.push({...x,rel:f.rel})}
         tok=r.nextPageToken||''}while(tok)}
     const folderOf=x=>x.rel||SET.gdRoot.name;
     const aud=files.filter(x=>isAudio({name:x.name,type:x.mimeType||''})),imgs=files.filter(x=>isImg({name:x.name,type:x.mimeType||''}));
     const hid=new Set(hiddenIds()),seen=new Set();let added=0,updated=0;const fresh=[];
     for(const x of aud){const id='gd:'+x.id;if(hid.has(id))continue;seen.add(id);const folder=folderOf(x),hash=x.md5Checksum||x.modifiedTime;let t=S.byId.get(id);
-      if(!t){t={id,src:'gd',gdId:x.id,hash,name:clean(x.name),file:x.name,folder,size:+x.size||0,added:Date.parse(x.createdTime)||Date.now(),plays:0,fav:false,info:{fmt:extOf(x.name).toUpperCase(),lossless:/^(wav|wave|aif|aiff|aifc|flac)$/.test(extOf(x.name))}};
+      if(!t){t={id,src:'gd',gdId:x.id,...(x.url?{gdLink:x.url}:{}),hash,name:clean(x.name),file:x.name,folder,size:+x.size||0,added:Date.parse(x.createdTime)||Date.now(),plays:0,fav:false,info:{fmt:extOf(x.name).toUpperCase(),lossless:/^(wav|wave|aif|aiff|aifc|flac)$/.test(extOf(x.name))}};
         S.tracks.push(t);S.byId.set(id,t);added++;fresh.push(t);await saveTrack(t)}
-      else{let ch=false;if(t.hash!==hash){t.hash=hash;t.size=+x.size||0;t.file=x.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(x.name).toUpperCase()};await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
+      else{let ch=false;if((t.gdLink||'')!==(x.url||'')){if(x.url)t.gdLink=x.url;else delete t.gdLink;ch=true}if(t.hash!==hash){t.hash=hash;t.size=+x.size||0;t.file=x.name;delete t.peaks;t.duration=0;t.info={fmt:extOf(x.name).toUpperCase()};await cacheDel(id);if(t.offline){await idb.del('blobs',id);t.offline=false}updated++;fresh.push(t);ch=true}
         if(t.folder!==folder){t.folder=folder;ch=true}if(ch)await saveTrack(t)}}
     const gone=S.tracks.filter(t=>t.src==='gd'&&!seen.has(t.id)).map(t=>t.id);if(gone.length)await removeTracks(gone,true);
     if(own().length&&S.tracks.some(t=>t.demo)){if(S.byId.get(S.curId)?.demo){audio.pause();S.curId=null;$('mini').hidden=true}S.tracks=S.tracks.filter(t=>!t.demo);S.byId=new Map(S.tracks.map(t=>[t.id,t]))}
     const byF={};imgs.forEach(x=>{const f=folderOf(x);(byF[f]=byF[f]||[]).push(x)});
     for(const[f,list]of Object.entries(byF)){const pick=list.find(x=>/^(cover|folder|artwork|front|copertina|album)\b/i.test(x.name))||list[0];const h=pick.md5Checksum||pick.modifiedTime;
-      if(S.covers[f]&&ls.get('sp-cvh:'+f)===h)continue;try{const d=await imgToData(await gdBlob({gdId:pick.id}));if(d){S.covers[f]=d;await idb.put('meta',d,'cover:'+f);ls.set('sp-cvh:'+f,h)}}catch(e){}}
+      if(S.covers[f]&&ls.get('sp-cvh:'+f)===h)continue;try{const d=await imgToData(await gdBlob({gdId:pick.id,gdLink:pick.url}));if(d){S.covers[f]=d;await idb.put('meta',d,'cover:'+f);ls.set('sp-cvh:'+f,h)}}catch(e){}}
     ls.set('sp-gd-last',String(Date.now()));render();if(S.curId)updateNow();
     const parts=[];if(added)parts.push(added===1?'1 brano nuovo':`${added} brani nuovi`);if(updated)parts.push(updated===1?'1 aggiornato':`${updated} aggiornati`);if(gone.length)parts.push(`${gone.length} tolti`);
     if(parts.length)toast('Drive: '+parts.join(' · '),3200);else if(manual)toast(aud.length?'Drive: tutto aggiornato':`Nella cartella "${SET.gdRoot.name}" non ci sono ancora brani`,3200);
     dbxDetails(fresh);if(SET.dbxKeep)dbxKeepAll();if(SET.autoDedupe!==false)setTimeout(()=>dedupe(true).then(n=>{if(n)toast(n===1?'1 doppione nascosto':`${n} doppioni nascosti`)}),1200)}
-  catch(e){if(e.status===404)toast(`Non trovo più la cartella "${SET.gdRoot.name}": controlla che sia ancora condivisa con il link`,4500);else if(manual)toast('Google Drive non risponde: riprovo quando riapri il player',3500)}
+  catch(e){if(gdPriv()&&(e.status===401||e.status===409))gdAsk(manual);else if(gdPriv()&&manual)toast(navigator.onLine===false?'Serve internet per aggiornare i brani':'Google Drive non risponde: riprova tra poco',3500);else if(e.status===404)toast(`Non trovo più la cartella "${SET.gdRoot.name}": controlla che sia ancora condivisa con il link`,4500);else if(manual)toast('Google Drive non risponde: riprovo quando riapri il player',3500)}
   finally{gdSyncing=false;setTimeout(()=>{P.hidden=true},300)}}
 
 /* ================= Dropbox (più account, più cartelle) ================= */
@@ -2149,7 +2168,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261125093854';
+const APP_VER='20261224083156';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
