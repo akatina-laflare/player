@@ -398,12 +398,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .scrim{transition:opacity .22s ease}
 .np.drag,.sheet.drag,.scrim.drag{transition:none}
 .np-in{overflow-x:hidden}
-/* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto (setQ) */
-.np-in{--pt:calc(8px + env(safe-area-inset-top,0px));--pb:calc(12px + env(safe-area-inset-bottom,0px));padding-top:var(--pt);padding-bottom:var(--pb);scrollbar-width:none;will-change:transform}
+/* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto, con lo scorrimento nativo */
+.np-in{--pt:calc(8px + env(safe-area-inset-top,0px));--pb:calc(12px + env(safe-area-inset-bottom,0px));padding-top:var(--pt);padding-bottom:var(--pb);scroll-snap-type:y mandatory;scroll-padding:var(--pt) 0 var(--pb);scrollbar-width:none}
 .np-in::-webkit-scrollbar{display:none}
-.np-main{min-height:100%;display:flex;flex-direction:column;gap:18px}
+.np-main{min-height:100%;display:flex;flex-direction:column;gap:18px;scroll-snap-align:start}
 .np-main>.big{max-width:min(400px,100%,44vh);margin:auto}
-.np>.upnext{position:absolute;left:0;right:0;top:100%;max-width:480px;margin:0 auto;padding:6px 22px calc(18px + env(safe-area-inset-bottom,0px));will-change:transform}
+.np-in>.upnext{padding-bottom:6px;scroll-snap-align:end}.np-in .up-item:nth-child(3){scroll-snap-align:end}
+.np-in .up-item{animation:none}
 .np-peek svg{transition:transform .3s var(--ios)}.np.q .np-peek svg{transform:rotate(180deg)}.np.q .np-peek span{display:none}
 .np-peek{align-self:center;display:flex;align-items:center;gap:5px;padding:8px 18px;margin:-4px 0 -2px;font-size:12px;font-weight:600;color:var(--np-muted);opacity:.75}
 .np-peek[hidden]{display:none}
@@ -560,6 +561,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     </div>
     <button class="np-peek" id="npPeek" aria-label="Mostra i prossimi brani" aria-expanded="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span>Prossimi</span></button>
    </div>
+  <div class="upnext" id="upNext" hidden>
+      <div class="up-head"><span class="np-label" style="text-align:left">Prossimi</span><button class="up-all" id="upAll">Coda completa</button></div>
+      <div id="upList"></div>
+    </div>
     <div class="card-np" id="techCard">
       <span class="np-label" style="text-align:left">Dettagli file</span>
       <div class="kv" id="tech"></div>
@@ -569,10 +574,6 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
       <textarea id="notes" placeholder="Testo, BPM, tonalità, cosa sistemare nel mix…"></textarea>
     </div>
   </div>
-  <div class="upnext" id="upNext" hidden>
-      <div class="up-head"><span class="np-label" style="text-align:left">Prossimi</span><button class="up-all" id="upAll">Coda completa</button></div>
-      <div id="upList"></div>
-    </div>
 </section>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -1133,7 +1134,8 @@ let syncP=null;function syncPlay(){const p=isPaused();if(p!==syncP){syncP=p;$('p
   document.querySelectorAll('.row.playing').forEach(r=>r.classList.toggle('paused',p));
   try{navigator.mediaSession.playbackState=p?'paused':'playing'}catch(e){}savePos()}
 /* con la schermata di ascolto chiusa si vede solo la barra del mini player, che si muove di pochi pixel al secondo: niente ridisegno a ogni fotogramma, così le animazioni restano libere */
-let rafId=0,loopT=0;function loop(){cancelAnimationFrame(rafId);clearTimeout(loopT);if(!$('np').classList.contains('drag'))progress();abCheck();if(audio.paused||document.hidden)return;
+let gest=false;/* un gesto è in corso: barra e tempi aspettano */
+let rafId=0,loopT=0;function loop(){cancelAnimationFrame(rafId);clearTimeout(loopT);if(!gest&&!$('np').classList.contains('drag'))progress();abCheck();if(audio.paused||document.hidden)return;
   if($('np').classList.contains('open'))rafId=requestAnimationFrame(loop);else loopT=setTimeout(loop,250)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!audio.paused)loop()});
 function abCheck(){if(S.A!=null&&S.B!=null&&audio.currentTime>=S.B){audio.currentTime=S.A}}
@@ -1185,18 +1187,14 @@ function warmArt(){const u=[...new Set([...upcoming(2),S.ctx[prevPos()]].map(id=
 let upSig='';
 /* la coda sta sotto la schermata del brano: in vista resta solo la scritta "Prossimi" */
 const NEXT_N=8;let qOpen=false;
-const qH=()=>$('upNext').hidden?0:Math.min($('upNext').offsetHeight,Math.max(0,$('np').clientHeight-110));
-/* sposta insieme schermata e coda; ms=0 senza movimento */
-function qMove(y,ms){for(const e of[$('npIn'),$('upNext')]){e.style.transition=ms?`transform ${ms}ms var(--ios)`:'none';e.style.transform=y?`translate3d(0,${y}px,0)`:''}}
-function setQ(on,ms=300){const h=qH();on=on&&h>0;if(!on&&!qOpen&&!$('npIn').style.transform)return;qOpen=on;$('np').classList.toggle('q',on);$('npPeek').setAttribute('aria-expanded',String(on));qMove(on?-h:0,ms)}
+function setQ(on,now){const n=$('npIn'),y=on?n.scrollHeight:0;if(!on&&n.scrollTop<=0)return;if(now)n.scrollTop=y;else n.scrollTo({top:y,behavior:'smooth'})}
 $('npPeek').onclick=()=>setQ(!qOpen);
-$('np').addEventListener('wheel',e=>{const n=$('npIn');if(e.deltaY>4&&!qOpen&&n.scrollTop+n.clientHeight>=n.scrollHeight-1)setQ(true);else if(e.deltaY<-4&&qOpen)setQ(false)},{passive:true});
-window.addEventListener('resize',()=>setQ(false,0));
-function renderUpNext(){jamPush();nativeQueue();const box=$('upNext'),L=$('upList');if(!box)return;const ids=upcoming(NEXT_N);box.hidden=$('npPeek').hidden=!ids.length;if(!ids.length)setQ(false);
+$('npIn').addEventListener('scroll',()=>{const on=$('npIn').scrollTop>40;if(on===qOpen)return;qOpen=on;$('np').classList.toggle('q',on);$('npPeek').setAttribute('aria-expanded',String(on))},{passive:true});
+function renderUpNext(){jamPush();nativeQueue();const box=$('upNext'),L=$('upList');if(!box)return;const ids=upcoming(NEXT_N);box.hidden=$('npPeek').hidden=!ids.length;
   const nq=upCount();const sig=ids.map((id,i)=>{const t=S.byId.get(id)||{};return id+'|'+(i<nq?'q':'')+(cacheIdx[id]||t.offline||urls[id]?'r':'')+'|'+(t.name||'')+'|'+(coverOf(t)?'c':'')}).join('\n');if(sig===upSig&&L.children.length)return;const fresh=!upSig||ids[0]!==upSig.split('\n')[0].split('|')[0];upSig=sig;L.classList.toggle('still',!fresh);
   L.innerHTML=ids.map((id,i)=>{const t=S.byId.get(id);if(!t)return'';const q=i<nq;return`<button class="up-item" data-up="${i}" style="animation-delay:${i*40}ms"><div class="art" data-a="${id}"></div><div class="txt"><div class="t">${esc(t.name)}</div><div class="s">${q?'<span class="q">In coda · </span>':''}${esc(lastSeg(t.folder))}${t.duration?' · '+fmt(t.duration):''}</div></div>${cacheIdx[id]||t.offline||urls[id]?'<span class="s" title="Pronto">'+ICON.down+'</span>':''}</button>`}).join('');
   L.querySelectorAll('[data-a]').forEach(a=>paintArt(a,S.byId.get(a.dataset.a)));
-  L.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>jumpTo(+b.dataset.up));if(qOpen)setQ(true,0)}
+  L.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>jumpTo(+b.dataset.up))}
 const upCount=()=>S.up.filter(id=>id!==S.curId).length;
 function jumpTo(i){const ids=upcoming(NEXT_N);const id=ids[i];if(!id)return;setQ(false);
   if(i<upCount()){S.up.splice(S.up.indexOf(id),1)}else{let k=S.ctx.indexOf(id,S.pos+1);if(k<0)k=S.ctx.indexOf(id);S.pos=k}
@@ -1208,7 +1206,7 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
 function openNp(){sysHud(false);$('np').classList.add('open');statusBar();$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){sysHud(true);$('np').classList.remove('open');setTimeout(statusBar,200);setTimeout(()=>{if(!$('np').classList.contains('open')){$('npIn').scrollTop=0;setQ(false,0)}},340);$('np').setAttribute('aria-hidden','true');loop()}
+function closeNp(){sysHud(true);$('np').classList.remove('open');setTimeout(statusBar,200);setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},340);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1234,24 +1232,20 @@ window.addEventListener('resize',()=>drawWave());
 
 /* scorri in basso per chiudere: funziona ovunque (anche sulla copertina), con un colpo veloce o trascinando */
 (()=>{const np=$('np'),inn=$('npIn');let st=null,raf=0,clr=0;
-  const paint=()=>{raf=0;if(!st||!st.drag)return;if(st.drag==='np')np.style.transform=`translate3d(0,${st.dy}px,0)`;else qMove(st.pos,0)};
+  const paint=()=>{raf=0;if(st&&st.drag)np.style.transform=`translate3d(0,${st.dy}px,0)`};
   np.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.scrub')||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'){st=null;return}
-    const t=e.touches[0],h=qH();st={x:t.clientX,y:t.clientY,top:inn.scrollTop<=0,bot:inn.scrollTop+inn.clientHeight>=inn.scrollHeight-1,q:qOpen,h,pos:qOpen?-h:0,dir:null,drag:'',dy:0,ly:t.clientY,lt:e.timeStamp,v:0}},{passive:true});
-  /* cosa muove il dito: a coda aperta la coda; altrimenti giù chiude il brano, su apre la coda */
-  const mode=dy=>st.q?'q':dy>0?(st.top?'np':''):st.bot&&st.h?'q':'';
+    const t=e.touches[0];st={x:t.clientX,y:t.clientY,top:inn.scrollTop<=0,dir:null,drag:false,dy:0,ly:t.clientY,lt:e.timeStamp,v:0}},{passive:true});
+  /* giù chiude il brano; su e a coda aperta scorre l'iPhone da solo, senza passare di qui */
   np.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
     if(!st.dir){/* fermo subito lo scorrimento della pagina: altrimenti i due movimenti si sommano */
-      if(Math.abs(dy)>=Math.abs(dx)&&mode(dy)&&e.cancelable)e.preventDefault();
+      if(st.top&&dy>0&&dy>=Math.abs(dx)&&e.cancelable)e.preventDefault();
       if(Math.abs(dx)<5&&Math.abs(dy)<5)return;st.dir=Math.abs(dy)>=Math.abs(dx)?'v':'h';
-      if(st.dir==='v'&&(st.drag=mode(dy))){st.y=t.clientY;if(st.drag==='np'){clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px 18px 0 0'}}}
-    if(!st.drag)return;if(e.cancelable)e.preventDefault();
+      if(st.dir==='v'&&dy>0&&st.top){st.drag=true;st.y=t.clientY;clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px 18px 0 0'}}
+    if(!st.drag){st=null;return}if(e.cancelable)e.preventDefault();
     const dt=e.timeStamp-st.lt;if(dt>0){st.v=(t.clientY-st.ly)/dt*.75+st.v*.25;st.ly=t.clientY;st.lt=e.timeStamp}
-    const d=t.clientY-st.y;st.dy=Math.max(0,d);if(st.drag==='q'){const p=(st.q?-st.h:0)+d;st.pos=p>0?0:p<-st.h?-st.h+(p+st.h)*.2:p}
-    if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
+    st.dy=Math.max(0,t.clientY-st.y);if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
   /* conta la velocità del dito quando lo stacchi: più è veloce il colpo, più è svelta la chiusura */
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;const v=e.timeStamp-s0.lt>80?0:s0.v,no=e.type==='touchcancel';
-    if(s0.drag==='q'){const moved=s0.pos-(s0.q?-s0.h:0),on=no?s0.q:v<-.15?true:v>.15?false:s0.q?moved<40:moved<-28;
-      qMove(s0.pos,0);void inn.offsetWidth;const left=Math.abs((on?-s0.h:0)-s0.pos);qOpen=true;setQ(on,Math.round(Math.max(180,Math.min(320,left/Math.max(Math.abs(v),1.2)))));return}
     const h=np.offsetHeight||800,close=!no&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
     const ms=close?Math.round(Math.max(130,Math.min(220,(h-s0.dy)/Math.max(v,3)))):260;
     np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.2,.6,.35,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
@@ -1264,11 +1258,11 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
   el.addEventListener('touchmove',e=>{if(x0==null)return;const cx=e.touches[0].clientX,now=performance.now();if(now>lt){vx=(cx-lx)/(now-lt)*.6+vx*.4;lx=cx;lt=now}
     const mx=cx-x0,my=e.touches[0].clientY-y0;
     if(!dir&&(Math.abs(mx)>8||Math.abs(my)>8)){dir=Math.abs(mx)>Math.abs(my)?'h':'v';if(dir==='h'&&opt.start)opt.start()}
-    if(dir!=='h')return;moved=true;dx=mx;if(opt.move)opt.move(dx)},{passive:true});
-  const end=()=>{if(x0==null)return;x0=null;if(dir!=='h')return;
+    if(dir!=='h')return;moved=gest=true;dx=mx;if(opt.move)opt.move(dx)},{passive:true});
+  const end=()=>{gest=false;if(x0==null)return;x0=null;if(dir!=='h')return;
     if(opt.end){opt.end(dx,performance.now()-lt>120?0:vx);return}
     if(dx<-opt.th){opt.go(1)}else if(dx>opt.th){opt.go(-1)}else if(opt.reset)opt.reset()};
-  el.addEventListener('touchend',end);el.addEventListener('touchcancel',()=>{const h=dir==='h';x0=null;if(h&&opt.reset)opt.reset()});
+  el.addEventListener('touchend',end);el.addEventListener('touchcancel',()=>{const h=dir==='h';gest=false;x0=null;if(h&&opt.reset)opt.reset()});
   el.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false}},true)}
 (()=>{const big=$('bigArt');
   const set=(x,o)=>{big.style.transform=x==null?'':`translateX(${x}px) rotate(${x/40}deg)`;big.style.opacity=o==null?'':o};
@@ -1495,6 +1489,21 @@ const stor={est:'',pers:null,ok:false};
 async function storInfo(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();stor.est=`${fmtSize(e.usage||0)} usati${e.quota?' su circa '+fmtSize(e.quota)+' disponibili':''}`}}catch(e){}
   try{stor.pers=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}stor.ok=true}
 setTimeout(storInfo,2500);
+/* prova di fluidità: per 40 secondi misura ogni fotogramma e dice in quale gesto ne mancano. Solo a video, non invia nulla */
+let fpsOn=false;
+function fpsTest(){if(fpsOn)return;fpsOn=true;const D={},all=[],np=$('np');let last=0,sc=0,ns=0,sh=0,op=0,tb=0,t0=performance.now();
+  const on=(el,ev,f)=>{el.addEventListener(ev,f,{passive:true,capture:true});return()=>el.removeEventListener(ev,f,{capture:true})};
+  const off=[on(window,'scroll',e=>{const n=performance.now();if(e.target===$('npIn'))ns=n;else if(e.target===document)sc=n}),on($('seg'),'pointerdown',()=>{tb=performance.now()})];
+  const mo=new MutationObserver(m=>{const n=performance.now();for(const x of m)if(x.attributeName==='class'){if(x.target===np){const o=np.classList.contains('open'),w=/\bopen\b/.test(x.oldValue||'');if(o!==w)op=n}else{const o=$('sheet').classList.contains('show'),w=/\bshow\b/.test(x.oldValue||'');if(o!==w)sh=n}}});
+  for(const e of[np,$('sheet')])mo.observe(e,{attributes:true,attributeOldValue:true,attributeFilter:['class']});
+  const what=n=>np.classList.contains('drag')?'Chiusura col dito':gest||document.querySelector('.ghost')?'Cambio brano':n-sh<420?'Menu':n-op<450?'Apri/chiudi brano':n-tb<300?'Schede':n-ns<160?'Coda':n-sc<160?'Lista':'';
+  const step=t=>{if(!fpsOn)return;if(last){const d=t-last,k=what(performance.now());if(d<1000){all.push(d);if(k)(D[k]=D[k]||[]).push(d)}}last=t;if(performance.now()-t0<40000)requestAnimationFrame(step);else done()};
+  const done=()=>{fpsOn=false;off.forEach(f=>f());mo.disconnect();const s=[...all].sort((a,b)=>a-b),base=s[s.length>>1]||16.7,hz=Math.round(1000/base);
+    const rows=Object.entries(D).map(([k,v])=>{const lost=v.reduce((a,d)=>a+Math.max(0,Math.round(d/base)-1),0),tot=v.length+lost;return{k,p:Math.round(100*v.length/tot),w:Math.round(Math.max(...v)),n:v.filter(d=>d>base*2.5).length}}).sort((a,b)=>a.p-b.p);
+    const txt=`Fluidità ${hz} Hz · ${innerWidth}×${innerHeight} · v${APP_VER}\n`+rows.map(r=>`${r.k}: ${r.p}% · scatti ${r.n} · peggiore ${r.w} ms`).join('\n');
+    openSheet(`<h2 class="sh-title">Prova di fluidità</h2><p class="note">Schermo aggiornato ${hz} volte al secondo. 100% vuol dire nessun fotogramma perso.</p><div class="opts">${rows.map(r=>`<div class="opt"><span class="lbl">${r.k}<span class="s" style="display:block;margin-top:2px">${r.n===1?'1 scatto':r.n+' scatti'} · il più lungo ${r.w} ms</span></span><span class="hint">${r.p}%</span></div>`).join('')||'<div class="opt"><span class="lbl">Nessun gesto registrato</span></div>'}</div><div class="opts"><button class="opt" id="fpsC">${ICON.check}<span class="lbl">Copia il risultato</span></button></div>`,
+      el=>{el.querySelector('#fpsC').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copiato')}catch(e){toast('Non riesco a copiarlo: fai una foto')}}})};
+  toast('Prova avviata: usa il player per 40 secondi',3000);requestAnimationFrame(step)}
 async function settingsSheet(){
   /* il calcolo dello spazio può essere lento: uso l'ultimo risultato e intanto lo aggiorno */
   const fresh=storInfo();if(!stor.ok)await Promise.race([fresh,new Promise(r=>setTimeout(r,60))]);const est=stor.est,pers=stor.pers;
@@ -1529,12 +1538,12 @@ async function settingsSheet(){
     <div class="sec">Condividere con un amico</div>
     <p class="note">Il player parte sempre vuoto: chi lo riceve non vede i tuoi brani. Per fargli avere i pezzi, condividi con lui la cartella da Dropbox e chiedigli di aggiungerla al suo Dropbox. Poi nel suo player tocca Collega Dropbox con il suo account e sceglie quella cartella: i brani nuovi arrivano anche a lui da soli.</p>
     ${!isApp()&&(instEvt||!IOS)?`<div class="opts"><button class="opt" id="instBtn"><img src="icon-192.png" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button></div>`:''}
-    <div class="opts"><button class="opt" id="updBtn"><span class="lbl">Controlla aggiornamenti</span><span class="hint">versione ${APP_VER.slice(6,8)}/${APP_VER.slice(4,6)}</span></button></div>
+    <div class="opts"><button class="opt" id="updBtn"><span class="lbl">Controlla aggiornamenti</span><span class="hint">versione ${APP_VER.slice(6,8)}/${APP_VER.slice(4,6)}</span></button><button class="opt" id="fpsBtn"><span class="lbl">Prova di fluidità</span><span class="hint">40 secondi</span></button></div>
     ${mine.length?`<div class="sec">Dati</div><div class="opts"><button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal player</span></button></div><p class="note">Cancella solo le copie salvate sul telefono. I file su iCloud e su Dropbox non vengono toccati.</p>`:''}`,
   el=>{el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SET.accent=b.dataset.acc;saveSet();applySettings();el.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
     const p=el.querySelector('#persist');if(p)p.onclick=async()=>{let ok=false;try{ok=await navigator.storage.persist()}catch(e){}toast(ok?'Brani protetti':'Il browser non lo permette qui: aggiungi il player alla schermata Home');if(ok){stor.pers=true;settingsSheet()}};
-    tabSettings(el.querySelector('#tabSet'));el.querySelector('#setTrash').onclick=()=>{closeSheet();setTimeout(trashSheet,SHEET_GAP)};dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};
+    tabSettings(el.querySelector('#tabSet'));el.querySelector('#setTrash').onclick=()=>{closeSheet();setTimeout(trashSheet,SHEET_GAP)};dbxSettingsMount(el);gdSettingsMount(el);const ib=el.querySelector('#instBtn');if(ib)ib.onclick=()=>{closeSheet();doInstall()};const ub=el.querySelector('#updBtn');if(ub)ub.onclick=()=>{closeSheet();checkUpdate(true)};el.querySelector('#fpsBtn').onclick=()=>{closeSheet();setTimeout(fpsTest,400)};
     const gst=el.querySelector('#gdStatus');if(gst){const t=S.tracks.find(x=>x.src==='gd');const t0=Date.now();
       (t?fetch(gdUrl(t),{headers:{Range:'bytes=0-1'}}).then(r=>{if(!r.ok&&r.status!==206)throw 0}):Promise.reject()).then(()=>{gst.textContent=`Drive risponde (${Date.now()-t0} ms): i brani si preparano normalmente.`},()=>{gst.textContent=t&&t.gdLink?'Drive al momento non risponde: riprova tra poco.':t?'Drive al momento non risponde da questa rete (blocco temporaneo di Google). Con i dati mobili dovrebbe funzionare; il blocco passa da solo.':''})}
     el.querySelectorAll('#cacheSeg button').forEach(b=>b.onclick=async()=>{SET.cacheMB=+b.dataset.mb;saveSet();el.querySelectorAll('#cacheSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));await cacheTrim();if(SET.cacheMB)preloadNext()});
@@ -2464,7 +2473,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();e
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224102037';
+const APP_VER='20261224102431';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
