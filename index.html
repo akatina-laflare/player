@@ -1754,7 +1754,9 @@ async function gdBoot(){const q=new URLSearchParams(location.search);const id=q.
 let gdAsked=false;
 function gdAsk(manual){if(gdAsked&&!manual)return;gdAsked=true;openSheet('<h2 class="sh-title">Ricollega Google Drive</h2><p class="note">Google ha chiuso l\'accesso (succede per esempio se cambi password o togli il permesso). Basta rientrare una volta: i brani e le playlist restano al loro posto.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" id="gaC">Dopo</button><button class="btn" id="gaS">Accedi con Google</button></div>',
   el=>{el.querySelector('#gaS').onclick=gdLogin;el.querySelector('#gaC').onclick=closeSheet})}
-let gdSyncing=false;
+let gdSyncing=false,gdBad=false;
+/* a player aperto guardo Drive una volta al minuto: i brani salvati dal menu Condividi compaiono da soli */
+setInterval(()=>{if(!document.hidden&&!gdBad&&SET.gdRoot&&navigator.onLine!==false&&Date.now()-(+ls.get('sp-gd-last')||0)>55000)gdSync(false)},60000);
 async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncing=true;
   const P=$('prog'),PT=$('progT'),PB=$('progBar');if(manual){P.hidden=false;PT.textContent='Controllo Google Drive…';PB.style.width='15%'}
   try{const files=[];const queue=[{id:SET.gdRoot.id,rel:''}];let guard=0;
@@ -1775,11 +1777,11 @@ async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncin
     const byF={};imgs.forEach(x=>{const f=folderOf(x);(byF[f]=byF[f]||[]).push(x)});
     for(const[f,list]of Object.entries(byF)){const pick=list.find(x=>/^(cover|folder|artwork|front|copertina|album)\b/i.test(x.name))||list[0];const h=pick.md5Checksum||pick.modifiedTime;
       if(S.covers[f]&&ls.get('sp-cvh:'+f)===h)continue;try{const d=await imgToData(await gdBlob({gdId:pick.id,gdLink:pick.url}));if(d){S.covers[f]=d;await idb.put('meta',d,'cover:'+f);ls.set('sp-cvh:'+f,h)}}catch(e){}}
-    ls.set('sp-gd-last',String(Date.now()));render();if(S.curId)updateNow();
+    gdBad=false;ls.set('sp-gd-last',String(Date.now()));render();if(S.curId)updateNow();
     const parts=[];if(added)parts.push(added===1?'1 brano nuovo':`${added} brani nuovi`);if(updated)parts.push(updated===1?'1 aggiornato':`${updated} aggiornati`);if(gone.length)parts.push(`${gone.length} tolti`);
     if(parts.length)toast('Drive: '+parts.join(' · '),3200);else if(manual)toast(aud.length?'Drive: tutto aggiornato':`Nella cartella "${SET.gdRoot.name}" non ci sono ancora brani`,3200);
     dbxDetails(fresh);if(SET.dbxKeep)dbxKeepAll();if(SET.autoDedupe!==false)setTimeout(()=>dedupe(true).then(n=>{if(n)toast(n===1?'1 doppione nascosto':`${n} doppioni nascosti`)}),1200)}
-  catch(e){if(gdPriv()&&(e.status===401||e.status===409))gdAsk(manual);else if(gdPriv()&&manual)toast(navigator.onLine===false?'Serve internet per aggiornare i brani':'Google Drive non risponde: riprova tra poco',3500);else if(e.status===404)toast(`Non trovo più la cartella "${SET.gdRoot.name}": controlla che sia ancora condivisa con il link`,4500);else if(manual)toast('Google Drive non risponde: riprovo quando riapri il player',3500)}
+  catch(e){/* accesso chiuso o cartella sparita: niente avvisi ripetuti ogni minuto */gdBad=[401,404,409].includes(e.status);if(gdPriv()&&(e.status===401||e.status===409))gdAsk(manual);else if(gdPriv()&&manual)toast(navigator.onLine===false?'Serve internet per aggiornare i brani':'Google Drive non risponde: riprova tra poco',3500);else if(e.status===404)toast(`Non trovo più la cartella "${SET.gdRoot.name}": controlla che sia ancora condivisa con il link`,4500);else if(manual)toast('Google Drive non risponde: riprovo quando riapri il player',3500)}
   finally{gdSyncing=false;setTimeout(()=>{P.hidden=true},300)}}
 
 /* ================= Dropbox (più account, più cartelle) ================= */
@@ -2271,11 +2273,11 @@ document.addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].in
 document.addEventListener('dragleave',()=>{dragN=Math.max(0,dragN-1);if(!dragN)$('drop').hidden=true});
 document.addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()});
 document.addEventListener('drop',async e=>{if(!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();dragN=0;$('drop').hidden=true;const l=await entriesFromDrop(e.dataTransfer);if(dbxShared())dbxUploadPick(l);else importEntries(l)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();else{if(dbxOn()&&SET.dbxFolders.length&&Date.now()-(+ls.get('sp-dbx-last')||0)>15000)dbxSync(false);if(SET.gdRoot&&Date.now()-(+ls.get('sp-gd-last')||0)>60000)gdSync(false)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos();else{if(dbxOn()&&SET.dbxFolders.length&&Date.now()-(+ls.get('sp-dbx-last')||0)>15000)dbxSync(false);if(SET.gdRoot&&Date.now()-(+ls.get('sp-gd-last')||0)>8000)gdSync(false)}});
 window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
-const APP_VER='20261224083111';
+const APP_VER='20261224084135';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
