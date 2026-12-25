@@ -88,7 +88,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .fhead .path{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 
 .list{list-style:none;margin:6px 0 0;padding:0}
-.row{display:flex;align-items:center;gap:12px;width:100%;padding:7px 0;cursor:pointer;border-radius:8px;position:relative;touch-action:pan-y;content-visibility:auto;contain-intrinsic-size:auto 64px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:7px 0;cursor:pointer;border-radius:8px;position:relative;touch-action:pan-y}
 .row.qsw>.art,.row.qsw>.meta{transform:translateX(var(--sx,0px));transition:transform .45s cubic-bezier(.34,1.4,.64,1)}
 .row.swiping>.art,.row.swiping>.meta{transition:none}
 .row .qbg{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;opacity:0;pointer-events:none;overflow:hidden}
@@ -100,7 +100,7 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 .art{position:relative;overflow:hidden;display:grid;place-items:center;background-size:cover;background-position:center}
 .row .art{width:50px;height:50px;border-radius:7px;flex:none}
 .row .meta{flex:1;min-width:0;border-bottom:1px solid var(--line);align-self:stretch;display:flex;align-items:center;gap:6px;padding-block:4px}
-.row:last-child .meta{border-bottom-color:transparent}
+.blk:last-child>.row:last-child .meta{border-bottom-color:transparent}
 /* indice con le lettere: sta nel margine destro, tenue, e si accende solo mentre lo si tocca */
 .az{position:fixed;right:max(0px,calc(50vw - 360px));top:calc(56px + env(safe-area-inset-top,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:20px;z-index:4;display:flex;flex-direction:column;justify-content:center;touch-action:none;cursor:pointer;pointer-events:none}
 .az span{flex:0 1 16px;min-height:0;display:flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:10px;line-height:1;font-weight:600;color:var(--muted);opacity:.6;pointer-events:auto;transition:opacity .2s,color .15s}
@@ -182,7 +182,9 @@ h1{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.02
 html,body{touch-action:manipulation;overflow-x:hidden;max-width:100%}
 body{overflow-x:clip}
 .list,.wrap{overflow-x:clip}
-.row{overflow:hidden}
+.row.qsw{overflow:hidden}
+/* il risparmio sulle righe fuori schermo si decide per gruppi di 20: riga per riga erano centinaia di controlli a ogni fotogramma */
+.blk{display:block;content-visibility:auto}.list.whole .blk{content-visibility:visible}
 button,a,label,.row,.card,.opt,.chip,.ib{touch-action:manipulation}
 .dupbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--chip);border-radius:14px;padding:10px 10px 10px 14px;margin:10px 0 4px}
 .dupbar span{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
@@ -398,14 +400,14 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .mini .open:active .art{transform:scale(.94)}
 .mini .art{transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
 /* mini player che si rimpicciolisce scorrendo giù e torna grande risalendo */
-.mini{transition:scale .4s var(--ios),transform .45s var(--ios);transform-origin:50% 100%;will-change:transform,scale}
+.mini{transition:transform .4s var(--ios);transform-origin:50% 100%;will-change:transform}
 .mini .art{transition:transform .45s var(--ios)}
 .mini .txt{transition:transform .45s var(--ios)}
 .mini .s{transition:opacity .22s}
 #miniPrev,#miniNext{transition:width .45s var(--ios),opacity .28s;overflow:hidden}
 /* scorrendo si rimpicciolisce tutta insieme, come un'immagine: niente larghezze che cambiano, quindi niente ricalcoli a ogni fotogramma.
-   "scale" è separata da "transform", che serve allo scorrimento laterale e alla selezione */
-.mini.compact{scale:.86}
+   Solo "transform": è la proprietà che Safari affida alla parte grafica */
+.mini.compact{transform:scale(.86)}.mini.compact:has(.open:active){transform:scale(.845)}
 /* stessa curva morbida di iOS per fogli, schermata di ascolto e ingressi; chiudere è un po' più svelto che aprire */
 .np{transition:transform .4s var(--ios),visibility 0s .4s;will-change:transform}
 .np.open{transition:transform .45s var(--ios),visibility 0s}
@@ -471,11 +473,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .selecting .card.sel .art::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
 .selecting .card.add{opacity:.35;pointer-events:none}
 /* ombra piccola: quella larga e sfumata si ricalcolava a ogni fotogramma dello scorrimento. Sul nero non si vede, quindi lì non c'è */
-.mini{box-shadow:0 3px 12px rgba(20,16,30,.14)}
+.mini{box-shadow:0 3px 12px rgba(20,16,30,.14);background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}/* tinta piena: sfocare quello che scorre dietro costava un ricalcolo a ogni fotogramma */
 /* barra in basso, solo tema scuro: bordo luminoso come il riflesso di un vetro. Nessuna sfocatura in più */
-:root[data-theme=dark] .mini{border-color:transparent;box-shadow:none}
+:root[data-theme=dark] .mini{border-color:transparent;box-shadow:none;background:#1a191e}
 :root[data-theme=dark] .mini::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.1) 32%,rgba(255,255,255,.1) 66%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mini{border-color:transparent;box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mini{border-color:transparent;box-shadow:none;background:#1a191e}
 :root:not([data-theme=light]) .mini::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.1) 32%,rgba(255,255,255,.1) 66%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}}
 /* sul bianco pieno la fascia delle schede ha bisogno di un grigio leggero */
 :root:not([data-theme=dark]) .seg{background:rgba(118,118,128,.12)}
@@ -828,6 +830,8 @@ function toWav(b){const ch=b.numberOfChannels,len=b.length*ch*2+44,v=new DataVie
   const data=[];for(let c=0;c<ch;c++)data.push(b.getChannelData(c));
   for(let i=0;i<b.length;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(p,s<0?s*0x8000:s*0x7fff,true);p+=2}
   return new Blob([v],{type:'audio/wav'})}
+/* regole dell'ordine alfabetico: create una volta sola, non a ogni confronto */
+const COL=new Intl.Collator('it',{numeric:true,sensitivity:'base'});
 const own=()=>S.tracks.filter(t=>!t.demo);
 const lib=()=>own().length?own():S.tracks;
 
@@ -965,7 +969,7 @@ let persistAsked=false;
 async function askPersist(){if(persistAsked)return;persistAsked=true;try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}}
 
 /* ================= libreria ================= */
-function sorted(arr,by){const a=[...arr],k=by||SET.sort,co=(x,y)=>x.localeCompare(y,'it',{numeric:true,sensitivity:'base'});
+function sorted(arr,by){const a=[...arr],k=by||SET.sort,co=(x,y)=>COL.compare(x,y);
   if(k==='title')a.sort((x,y)=>co(x.name,y.name));else if(k==='folder')a.sort((x,y)=>co(x.folder,y.folder)||co(x.name,y.name));
   else if(k==='duration')a.sort((x,y)=>(y.duration||0)-(x.duration||0));else if(k==='plays')a.sort((x,y)=>(y.plays||0)-(x.plays||0)||y.added-x.added);
   else a.sort((x,y)=>y.added-x.added);return a}
@@ -980,7 +984,7 @@ function visibleTracks(){if(S.tab==='playlist'){let a=plTracks(S.pl);const q=fol
 const fSort=()=>SET.fsort||(SET.sort==='added'||SET.sort==='folder'?'title':SET.sort);
 function folderSort(a){return sorted(a,fSort())}
 function folders(){const m=new Map();for(const t of lib()){if(!t.folder)continue;if(!m.has(t.folder))m.set(t.folder,[]);m.get(t.folder).push(t)}
-  return[...m.entries()].map(([f,ts])=>({f,ts,dur:ts.reduce((s,t)=>s+(t.duration||0),0)})).sort((a,b)=>{const x=/^20\d\d$/.test(a.f),y=/^20\d\d$/.test(b.f);/* prima le cartelle sue, poi gli anni dal più recente */return x!==y?x-y:x?b.f-a.f:a.f.localeCompare(b.f,'it',{numeric:true,sensitivity:'base'})})}
+  return[...m.entries()].map(([f,ts])=>({f,ts,dur:ts.reduce((s,t)=>s+(t.duration||0),0)})).sort((a,b)=>{const x=/^20\d\d$/.test(a.f),y=/^20\d\d$/.test(b.f);/* prima le cartelle sue, poi gli anni dal più recente */return x!==y?x-y:x?b.f-a.f:COL.compare(a.f,b.f)})}
 function techLine(t){const i=t.info||{};if(!SET.tech)return'';if(i.fmt==='WAV'&&i.bits)return`WAV ${i.bits}-bit${i.float?' float':''}`;if(i.lossless)return i.fmt+' lossless';return i.kbps?`${i.fmt} ${i.kbps} kbps`:i.fmt||''}
 function rowHTML(t){const c=coverOf(t),sub=[S.tab!=='folder'?folLab(t):null,t.duration?fmt(t.duration):null,techLine(t)].filter(Boolean).join(' · ');
   return`<li class="row" data-id="${t.id}" role="button" tabindex="0">
@@ -1047,8 +1051,11 @@ function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab
   const have=rowPool;if(have.size>S.tracks.length+200)for(const[id,e]of have)if(!e.isConnected)have.delete(id);
   const make=[],rows=v.map(t=>{const h=rowHTML(t),e=have.get(t.id);if(e&&e._h===h)return e;make.push(h);return null});
   if(make.length){const box=document.createElement('template');box.innerHTML=make.join('');const nu=[...box.content.children];let k=0;for(let i=0;i<rows.length;i++)if(!rows[i]){rows[i]=nu[k];nu[k]._h=make[k];have.set(nu[k].dataset.id,nu[k]);k++}}
-  const keep=new Set(rows);for(const e of[...L.children])if(!keep.has(e))e.remove();
-  let at=L.firstChild;for(const e of rows){if(e===at)at=at.nextSibling;else L.insertBefore(e,at)}
+  /* nelle playlist un gruppo solo: lì le righe si trascinano da un punto all'altro */
+  const N=inPl?Math.max(1,rows.length):20;L.classList.toggle('whole',inPl);for(const e of[...L.children])if(!e.classList.contains('blk'))e.remove();
+  const nb=Math.ceil(rows.length/N);while(L.children.length>nb)L.lastChild.remove();while(L.children.length<nb){const b=document.createElement('div');b.className='blk';b.setAttribute('role','presentation');L.appendChild(b)}
+  for(let k=0;k<nb;k++){const B=L.children[k],part=rows.slice(k*N,k*N+N),keep=new Set(part),h='auto '+part.length*64+'px';if(B._h!==h){B._h=h;B.style.containIntrinsicHeight=h}
+    for(const e of[...B.children])if(!keep.has(e))e.remove();let at=B.firstChild;for(const e of part){if(e===at)at=at.nextSibling;else B.insertBefore(e,at)}}
   rows.forEach(rowState);if(animate)enter(rows);paintSel()}
 /* entrata morbida: solo gli elementi che si vedono, non tutta la lista */
 let enterDir=0,tabDir=0;
@@ -1460,7 +1467,7 @@ function swipeable(el,opt){let x0=null,y0=0,dx=0,dir=null,moved=false,vx=0,lx=0,
       clearTimeout(hintT);hintT=setTimeout(()=>{hint.classList.remove('show','out','pop');swz=null},720)},
     go:goTrack});
   const mini=$('openNp');
-  swipeable(mini,{th:50,move:dx=>{mini.style.transform=`translateX(${dx*.6}px)`;mini.style.opacity=String(Math.max(.3,1-Math.abs(dx)/300))},
+  swipeable(mini,{th:50,move:dx=>{mini.style.transform=`translateX(${dx*.6}px)${mini.classList.contains('compact')?' scale(.86)':''}`;mini.style.opacity=String(Math.max(.3,1-Math.abs(dx)/300))},
     reset:()=>{mini.style.transition='transform .28s cubic-bezier(.22,1,.36,1),opacity .28s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',300)},
     go:d=>{mini.style.transition='transform .28s cubic-bezier(.22,1,.36,1),opacity .28s';mini.style.transform='';mini.style.opacity='';setTimeout(()=>mini.style.transition='',300);if(d>0)next(false);else{if(!jamIsGuest()&&audio.currentTime>3)audio.currentTime=0;prev()}}})})();
 
@@ -1831,7 +1838,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(SYNC.dirt
 /* ================= playlist (personali) ================= */
 const plGet=()=>jget('sp-pl',{});
 const plSave=o=>{ls.set('sp-pl',JSON.stringify(o));syncDirty()};
-const plList=()=>Object.entries(plGet()).filter(([,q])=>!q.del).map(([id,q])=>({id,name:q.name||'Playlist',ids:q.ids||[]})).sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true,sensitivity:'base'}));
+const plList=()=>Object.entries(plGet()).filter(([,q])=>!q.del).map(([id,q])=>({id,name:q.name||'Playlist',ids:q.ids||[]})).sort((a,b)=>COL.compare(a.name,b.name));
 const plTracks=id=>{const q=plGet()[id];return q&&!q.del?(q.ids||[]).map(i=>S.byId.get(i)).filter(Boolean):[]};
 function openPl(id){navPush();enterDir=1;S.tab='playlist';S.pl=id;S.folder=null;S.query='';$('q').value='';$('qClr').classList.remove('show');render();window.scrollTo(0,0)}
 function plNameSheet(id,addIds){const o=plGet(),cur=id&&o[id];
@@ -2240,7 +2247,7 @@ async function dbxFolderSheet(path,ac){ac=ac||accts.find(a=>a.refresh);if(!ac){d
   try{res=await dbxApi(ac,'files/list_folder',{path,recursive:false,limit:2000});let ents=res.entries;while(res.has_more){res=await dbxApi(ac,'files/list_folder/continue',{cursor:res.cursor});ents=ents.concat(res.entries)}res.entries=ents}
   catch(e){openSheet(`<h2 class="sh-title">Cartella Dropbox</h2>${who}<p class="note">Non riesco a leggere Dropbox. Controlla la connessione e riprova.</p>`);return}
   const ents=res.entries;
-  const dirs=ents.filter(e=>e['.tag']==='folder').sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true,sensitivity:'base'}));
+  const dirs=ents.filter(e=>e['.tag']==='folder').sort((a,b)=>COL.compare(a.name,b.name));
   const songs=ents.filter(e=>e['.tag']==='file'&&isAudio({name:e.name,type:''})).length;
   const name=path?path.split('/').pop():'Dropbox';
   const mine=SET.dbxFolders.filter(f=>f.acct===ac.id);const lp=path.toLowerCase();
@@ -2633,10 +2640,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=120;
+const APP_NUM=121;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225151837';
+const APP_VER='20261225153516';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
