@@ -410,6 +410,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .np.open{transition:transform .45s var(--ios),visibility 0s}
 .sheet{transition:transform .3s var(--ios)}.sheet.show{transition:transform .42s var(--ios)}
 .scrim{transition:opacity .3s ease}
+/* la striscia dell'orologio la colora iOS e non si scurisce con la pagina: lo scuro parte da zero in cima, così tra le due non c'è stacco. Niente colore di sfondo pieno, che iOS userebbe per ricolorarla */
+.scrim{background:linear-gradient(transparent,color-mix(in srgb,var(--scrim) 35%,transparent) 60px,color-mix(in srgb,var(--scrim) 80%,transparent) 120px,var(--scrim) 170px)}
 .np.drag,.sheet.drag,.scrim.drag{transition:none}
 .np-in{overflow-x:hidden}
 /* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto, con lo scorrimento nativo */
@@ -2602,10 +2604,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=113;
+const APP_NUM=114;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225111343';
+const APP_VER='20261225112220';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
