@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Studio">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f5f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -21,7 +21,7 @@
 /* Layout: libreria con titolo grande e schede (Brani / Cartelle / Preferiti), mini player fisso in basso,
    schermata di ascolto a foglio con forma d'onda, fogli d'azione dal basso per menu, coda e impostazioni */
 :root{
-  --bg:#f5f4f7; --surface:#ffffff; --raised:#ffffff; --fg:#151318; --muted:#706b78; --line:rgba(21,19,24,.09);
+  --bg:#ffffff; --surface:#ffffff; --raised:#ffffff; --fg:#151318; --muted:#706b78; --line:rgba(21,19,24,.09);
   --accent:#e2465f; --glass:rgba(248,247,250,.84); --chip:rgba(21,19,24,.06); --scrim:rgba(10,8,12,.38);
   --np-bg:#ffffff; --np-fg:#151318; --np-muted:#7a7582; --np-track:rgba(21,19,24,.16); --np-chip:rgba(21,19,24,.06);
   --danger:#d93636;
@@ -466,6 +466,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .selecting .card.sel .art{outline:3px solid var(--accent);outline-offset:2px}
 .selecting .card.sel .art::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center/18px no-repeat}
 .selecting .card.add{opacity:.35;pointer-events:none}
+/* sul bianco pieno la fascia delle schede ha bisogno di un grigio leggero */
+:root:not([data-theme=dark]) .seg{background:rgba(118,118,128,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg{background:var(--lg-bg2)}}
 @media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
@@ -647,15 +650,11 @@ const SORTS={added:'Recenti',title:'Titolo',folder:'Cartella',duration:'Durata',
 const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme=document.documentElement.getAttribute('data-theme');
-let barK='';
-function statusBar(){const N=$('np').classList,np=N.contains('open')&&!N.contains('drag'),d=darkNow(),c=np?(d?'#000000':'#ffffff'):(d?'#000000':'#f5f4f7');document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c});
-  /* su iPhone la striscia dell'orologio può seguire lo sfondo della pagina e non theme-color: con il brano aperto prende lo stesso colore */
-  /* al buio i due neri sono uguali: non c'è niente da ridipingere */
-  const k=np&&!d?c:'';if(k===barK)return;barK=k;for(const e of[document.documentElement,document.body])e.style.backgroundColor=k;$('navbar').style.visibility=k?'hidden':''}
-let barT=0;
+/* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
+function statusBar(){const c=darkNow()?'#000000':'#ffffff';document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
 /* una chiamata o il ritorno dallo sfondo possono far tornare iOS al colore di partenza della striscia: glielo ridico. Lo stesso valore verrebbe ignorato, quindi passo per una tinta quasi uguale */
-let barA=0;function barAgain(){if(document.hidden)return;clearTimeout(barA);barA=setTimeout(()=>{if(document.hidden||$('np').classList.contains('drag'))return;
-  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=m.content==='#000000'?'#010101':m.content==='#ffffff'?'#fefefe':'#f4f3f6'});requestAnimationFrame(()=>requestAnimationFrame(()=>{barK=null;statusBar()}))},120)}
+let barA=0;function barAgain(){if(document.hidden)return;clearTimeout(barA);barA=setTimeout(()=>{if(document.hidden)return;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=darkNow()?'#010101':'#fefefe'});requestAnimationFrame(()=>requestAnimationFrame(()=>{statusBar()}))},120)}
 document.addEventListener('visibilitychange',barAgain);['pageshow','focus','resize'].forEach(n=>window.addEventListener(n,barAgain));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>statusBar());
 function applySettings(){
@@ -1310,8 +1309,8 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
    .forEach(([k,fn])=>{try{navigator.mediaSession.setActionHandler(k,fn)}catch(e){}})}catch(e){}}
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
-function openNp(){sysHud(false);$('np').classList.add('open');clearTimeout(barT);barT=setTimeout(statusBar,470);$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){sysHud(true);$('np').classList.remove('open');clearTimeout(barT);statusBar();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');loop()}
+function openNp(){sysHud(false);$('np').classList.add('open');$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
+function closeNp(){sysHud(true);$('np').classList.remove('open');setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1345,7 +1344,7 @@ window.addEventListener('resize',()=>drawWave());
     if(!st.dir){/* fermo subito lo scorrimento della pagina: altrimenti i due movimenti si sommano */
       if(st.top&&dy>0&&dy>=Math.abs(dx)&&e.cancelable)e.preventDefault();
       if(Math.abs(dx)<5&&Math.abs(dy)<5)return;st.dir=Math.abs(dy)>=Math.abs(dx)?'v':'h';
-      if(st.dir==='v'&&dy>0&&st.top){st.drag=true;st.y=t.clientY;clearTimeout(clr);np.style.transition='';np.classList.add('drag');statusBar();np.style.borderRadius='18px 18px 0 0'}}
+      if(st.dir==='v'&&dy>0&&st.top){st.drag=true;st.y=t.clientY;clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px 18px 0 0'}}
     if(!st.drag){st=null;return}if(e.cancelable)e.preventDefault();
     const dt=e.timeStamp-st.lt;if(dt>0){st.v=(t.clientY-st.ly)/dt*.75+st.v*.25;st.ly=t.clientY;st.lt=e.timeStamp}
     st.dy=Math.max(0,t.clientY-st.y);if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
@@ -1354,7 +1353,7 @@ window.addEventListener('resize',()=>drawWave());
     const h=np.offsetHeight||800,close=!no&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
     const ms=close?Math.round(Math.max(260,Math.min(365,(h-s0.dy)/Math.max(v,1.8)))):320;
     np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
-    clr=setTimeout(()=>{np.style.transition='';np.style.borderRadius='';statusBar()},ms+30)};
+    clr=setTimeout(()=>{np.style.transition='';np.style.borderRadius=''},ms+30)};
   np.addEventListener('touchend',end);np.addEventListener('touchcancel',end)})();
 
 /* scorri sulla copertina per cambiare brano */
@@ -2602,10 +2601,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=111;
+const APP_NUM=112;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225110001';
+const APP_VER='20261225110603';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2683,13 +2682,13 @@ $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const
 (()=>{const W=document.querySelector('.wrap'),N=$('np'),EDGE=30;let st=null,busy=false;
   const kind=()=>$('sheet').classList.contains('show')?'sheet':N.classList.contains('open')?'np':S.sel?'sel':S.tab==='folder'||S.tab==='playlist'?'sub':null;
   const elOf=k=>k==='np'?N:k==='sub'?W:null;
-  const back=s0=>{const el=elOf(s0.k);if(!el||s0.dir!=='h')return;el.style.transition='transform .33s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{if(busy)return;el.style.transition='';if(el===N){N.classList.remove('drag');statusBar()}},340)};
+  const back=s0=>{const el=elOf(s0.k);if(!el||s0.dir!=='h')return;el.style.transition='transform .33s cubic-bezier(.2,.8,.2,1)';el.style.transform='';setTimeout(()=>{if(busy)return;el.style.transition='';if(el===N)N.classList.remove('drag')},340)};
   document.addEventListener('touchstart',e=>{if(st){const s0=st;st=null;back(s0)}const k=kind();if(!k||busy||e.touches.length>1)return;
     const t=e.touches[0],T=e.target;if(T.closest('input,textarea,.scrub,.scanbox'))return;
     const edge=t.clientX<=EDGE;if(!edge&&!(k==='sub'&&T.closest('.wrap')&&!T.closest('.row')))return;
     if(edge)e.stopPropagation();st={k,edge,x:t.clientX,y:t.clientY,dx:0,dir:null,lx:t.clientX,lt:e.timeStamp,v:0}},{capture:true,passive:true});
   document.addEventListener('touchmove',e=>{if(!st)return;if(st.edge)e.stopPropagation();const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
-    if(!st.dir){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx<=0||dx<Math.abs(dy)*1.3){st=null;return}st.dir='h';const el=elOf(st.k);if(el){el.style.transition='none';if(el===N){N.classList.add('drag');statusBar()}}}
+    if(!st.dir){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx<=0||dx<Math.abs(dy)*1.3){st=null;return}st.dir='h';const el=elOf(st.k);if(el){el.style.transition='none';if(el===N)N.classList.add('drag')}}
     const dt=e.timeStamp-st.lt;if(dt>0){st.v=(t.clientX-st.lx)/dt*.7+st.v*.3;st.lx=t.clientX;st.lt=e.timeStamp}
     st.dx=Math.max(0,dx);const el=elOf(st.k);if(el)el.style.transform=`translateX(${st.dx}px)`},{capture:true,passive:true});
   const end=e=>{if(!st)return;const s0=st;st=null;if(s0.dir!=='h')return;const v=e.timeStamp-s0.lt>90?0:s0.v;
