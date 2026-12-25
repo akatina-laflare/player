@@ -16,6 +16,10 @@
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
+<script>/* prima che la pagina si veda: tema e colore scelti, letti dalle impostazioni salvate */
+try{var B0=JSON.parse(localStorage.getItem('sp-settings')||'{}')||{},R0=document.documentElement;window.HOST0=R0.getAttribute('data-theme');
+if(B0.theme==='dark'||B0.theme==='light'){R0.setAttribute('data-theme',B0.theme);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.content=B0.theme==='dark'?'#000000':'#ffffff'})}
+var A0={rosso:'#e2465f',ambra:'#d98a2b',blu:'#3d7be0',verde:'#2f9e6b',viola:'#8a5cd6',grafite:'#6f6a78'}[B0.accent];if(A0)R0.style.setProperty('--accent',A0)}catch(e){}</script>
 <title>Studio Player</title>
 <style>
 /* Layout: libreria con titolo grande e schede (Brani / Cartelle / Preferiti), mini player fisso in basso,
@@ -472,6 +476,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 /* sul bianco pieno la fascia delle schede ha bisogno di un grigio leggero */
 :root:not([data-theme=dark]) .seg{background:rgba(118,118,128,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg{background:var(--lg-bg2)}}
+/* avvio: finché la libreria non è letta tengo il posto della riga "523 brani" e nascondo ciò che la prima scheda non usa */
+.b0 #count:empty::before{content:"\00a0"}.b0x #songTools{display:none}
 @media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter,.toast.show{animation:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
@@ -506,6 +512,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     <button role="tab" data-tab="favs" aria-selected="false">Preferiti</button>
     <button role="tab" data-tab="playlists" aria-selected="false">Playlist</button>
   </nav>
+  <script>/* le schede accese e nel loro ordine, subito: le stesse regole di tabOrder, tabOff e tabsOn */
+  try{(function(){var N={songs:'Brani',folders:'Cartelle',favs:'Preferiti',playlists:'Playlist'},K=Object.keys(N),o=(Array.isArray(B0.tabs)?B0.tabs:[]).filter(function(k,i,a){return N[k]&&a.indexOf(k)===i}),pl=JSON.parse(localStorage.getItem('sp-pl')||'{}')||{},
+    off=Array.isArray(B0.tabsOff)?B0.tabsOff:Object.keys(pl).some(function(k){return!pl[k].del})?[]:['playlists'],v=o.concat(K.filter(function(k){return o.indexOf(k)<0})).filter(function(k){return off.indexOf(k)<0}),g=document.getElementById('seg');if(!v.length)v=['songs'];g.hidden=v.length<2;document.documentElement.classList.add('b0');if(v[0]!=='songs')document.documentElement.classList.add('b0x');
+    g.innerHTML=v.map(function(k,i){return'<button role="tab" data-tab="'+k+'" aria-selected="'+(i===0)+'">'+N[k]+'</button>'}).join('');g.style.setProperty('--n',v.length);g.style.setProperty('--i',0);if(v[0]!=='songs')document.getElementById('h1').textContent=N[v[0]]})()}catch(e){}</script>
   <div id="fhead" class="fhead" hidden></div>
   <p class="sub" id="count"></p>
   <div id="songTools">
@@ -652,7 +662,7 @@ const ACCENTS={rosso:'#e2465f',ambra:'#d98a2b',blu:'#3d7be0',verde:'#2f9e6b',vio
 const SORTS={added:'Recenti',title:'Titolo',folder:'Cartella',duration:'Durata',plays:'Più ascoltati'};
 const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
-const hostTheme=document.documentElement.getAttribute('data-theme');
+const hostTheme='HOST0'in window?window.HOST0:document.documentElement.getAttribute('data-theme');/* quello di partenza, non quello messo in anticipo qui sopra */
 /* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
 function statusBar(){const c=darkNow()?'#000000':'#ffffff';document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
 /* una chiamata o il ritorno dallo sfondo possono far tornare iOS al colore di partenza della striscia: glielo ridico. Lo stesso valore verrebbe ignorato, quindi passo per una tinta quasi uguale */
@@ -992,7 +1002,7 @@ function azKey(n){const c=(String(n||'').trim().normalize('NFD')[0]||'').toUpper
 function azSync(){const A=$('az'),byName=S.tab==='folder'?fSort()==='title':(S.tab==='songs'||S.tab==='favs')&&SET.sort==='title';
   const m=new Map();if(byName&&!S.query.trim()&&!$('list').hidden&&S.visible.length>=15)for(const id of S.visible){const t=S.byId.get(id),k=t&&azKey(t.name);if(k&&!m.has(k))m.set(k,id)}
   A._m=m;A.hidden=m.size<4;const h=A.hidden?'':[...m.keys()].map(k=>`<span data-k="${k}"><b>${k}</b></span>`).join('');if(A._h!==h){A._h=h;A.innerHTML=h}}
-function render(){renderLib();azSync()}
+function render(){document.documentElement.classList.remove('b0','b0x');renderLib();azSync()}
 function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab)){S.tab=tabs[0];S.folder=S.pl=null}if(S.sel&&viewKey()!==S.selView)selEnd();
   const inFolder=S.tab==='folder',inPl=S.tab==='playlist',sub=inFolder||inPl;
   if(inPl&&(!plGet()[S.pl]||plGet()[S.pl].del)){S.tab=homeTab('playlists');S.pl=null;return render()}
@@ -2604,10 +2614,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=114;
+const APP_NUM=115;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225112220';
+const APP_VER='20261225113257';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
