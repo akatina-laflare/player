@@ -485,6 +485,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big{box-shadow:none}}
 /* niente rimbalzo di iOS in cima: si sommava al dito che abbassa il brano */
 .np-in{overscroll-behavior-y:none}
+/* Jam spenta */ #navJam,#jamBtn,#jamNp,#jamPill{display:none!important}
 /* sul bianco pieno la fascia delle schede ha bisogno di un grigio leggero */
 :root:not([data-theme=dark]) .seg{background:rgba(118,118,128,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg{background:var(--lg-bg2)}}
@@ -2479,7 +2480,9 @@ function jamStop(remote){if(!jam)return;const j=jam;if(!remote)jamSend({y:j.role
   clearTimeout(j.rt);clearTimeout(j.pt);clearTimeout(j.at);setTimeout(()=>{if(j.close)j.close()},remote?0:1500);
   /* uscendo da una Jam muta il brano non deve partire di colpo ad alto volume */
   if(j.role==='guest'&&j.st&&j.st.solo&&!audio.paused)audio.pause();clearTimeout(j.ack);jamAwake(false);jam=null;ls.del('sp-jam');audio.muted=false;if(S.ctxLabel==='Jam')S.ctxLabel='';jamUI();if(S.curId)updateNow()}
-function jamBoot(){const m=location.hash.match(/jam=([A-Za-z0-9]{6})/);
+/* Jam spenta (25/12/2026: per ora non si usa). Il codice resta: per riaccenderla basta true qui e togliere la riga "Jam spenta" nello stile */
+const JAM_ON=false;
+function jamBoot(){if(!JAM_ON){try{if(/^#jam=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)}catch(e){}return}const m=location.hash.match(/jam=([A-Za-z0-9]{6})/);
   if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>jamSheet(m[1].toUpperCase()),600);return}
   try{const r=JSON.parse(ls.get('sp-jam')||'null');if(r&&r.code&&Date.now()-r.at<6*3600e3){jamBegin(r.code,r.role,r).then(()=>{if(r.role==='guest'&&audio.paused)jamNeedTap();/* Jam finita mentre il player era chiuso: non resto bloccato ad aspettarla */if(r.role==='guest')setTimeout(()=>{if(jamIsGuest()&&jam.code===r.code&&!jam.st){toast('La Jam non è più attiva',3000);jamStop(false)}},20000)})}}catch(e){}}
 
@@ -2523,7 +2526,7 @@ function jamUI(){const on=!!jam;['jamBtn','navJam','jamNp'].forEach(i=>{const b=
   const p=$('jamPill');if(p){p.hidden=!on;if(on){p.querySelector('span').textContent=jamLabel();p.classList.toggle('warn',!!(jam.needTap||jam.missing))}}
   if(on&&S.curId)$('npFrom').textContent=jamLabel()}
 const ICON_QR='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></svg>';
-function jamSheet(prefill){
+function jamSheet(prefill){if(!JAM_ON)return;
   if(!jam){openSheet(`<h2 class="sh-title">Jam</h2>
     <p class="note" style="margin-top:-6px">Ascoltate insieme, ognuno dal suo telefono: stesso brano, stesso momento. Chi entra può mettere brani e aggiungerli alla coda.</p>
     <div class="opts"><label class="opt"><span class="lbl">Il tuo nome</span><input id="jamNm" value="${esc(jamName()==='Ospite'?'':jamName())}" placeholder="Nome" maxlength="20" autocomplete="off" style="font:inherit;text-align:right;background:none;border:0;color:var(--muted);width:55%;outline:0"></label></div>
@@ -2649,10 +2652,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=122;
+const APP_NUM=123;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225154815';
+const APP_VER='20261225194823';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
