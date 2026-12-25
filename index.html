@@ -479,6 +479,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 :root[data-theme=dark] .mini::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.1) 32%,rgba(255,255,255,.1) 66%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mini{border-color:transparent;box-shadow:none;background:#1a191e}
 :root:not([data-theme=light]) .mini::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.1) 32%,rgba(255,255,255,.1) 66%,rgba(255,255,255,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}}
+/* copertina grande: l'ombra larga veniva ridisegnata quando si comincia ad abbassare il brano e lo inceppava. Sul nero non si vedeva nemmeno */
+.big{box-shadow:0 6px 18px rgba(0,0,0,.16)}
+:root[data-theme=dark] .big{box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .big{box-shadow:none}}
+/* niente rimbalzo di iOS in cima: si sommava al dito che abbassa il brano */
+.np-in{overscroll-behavior-y:none}
 /* sul bianco pieno la fascia delle schede ha bisogno di un grigio leggero */
 :root:not([data-theme=dark]) .seg{background:rgba(118,118,128,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg{background:var(--lg-bg2)}}
@@ -1374,6 +1380,8 @@ zone.addEventListener('pointerup',endScrub);zone.addEventListener('pointercancel
 wv.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){audio.currentTime=Math.min(audio.duration||0,audio.currentTime+5);e.preventDefault()}if(e.key==='ArrowLeft'){audio.currentTime=Math.max(0,audio.currentTime-5);e.preventDefault()}});
 window.addEventListener('resize',()=>drawWave());
 
+/* curva che comincia alla velocità del dito (v, px al millesimo) e percorre D in ms */
+const goOn=(v,ms,D)=>`cubic-bezier(.36,${Math.min(.94,.36*Math.max(.25,Math.min(2.6,Math.max(v,0)*ms/Math.max(1,D)))).toFixed(3)},.42,1)`;
 /* scorri in basso per chiudere: funziona ovunque (anche sulla copertina), con un colpo veloce o trascinando */
 (()=>{const np=$('np'),inn=$('npIn');let st=null,raf=0,clr=0;
   const paint=()=>{raf=0;if(st&&st.drag)np.style.transform=`translate3d(0,${st.dy}px,0)`};
@@ -1391,8 +1399,9 @@ window.addEventListener('resize',()=>drawWave());
   /* conta la velocità del dito quando lo stacchi: più è veloce il colpo, più è svelta la chiusura */
   const end=e=>{if(!st)return;const s0=st;st=null;if(!s0.drag)return;cancelAnimationFrame(raf);raf=0;const v=e.timeStamp-s0.lt>80?0:s0.v,no=e.type==='touchcancel';
     const h=np.offsetHeight||800,close=!no&&v>-.15&&(s0.dy>100||(v>.25&&s0.dy>6));
-    const ms=close?Math.round(Math.max(260,Math.min(365,(h-s0.dy)/Math.max(v,1.8)))):320;
-    np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
+    /* la discesa riparte alla stessa velocità del dito, senza strappi: la pendenza iniziale della curva è quella del trascinamento */
+    const D=Math.max(1,h-s0.dy),ms=close?Math.round(Math.max(240,Math.min(360,1.05*D/Math.max(v,1.1)))):320;
+    np.classList.remove('drag');np.style.transition=`transform ${ms}ms ${close?goOn(v,ms,D):'var(--ios)'},visibility 0s ${close?ms:0}ms`;np.style.transform='';if(close)closeNp();
     clr=setTimeout(()=>{np.style.transition='';np.style.borderRadius=''},ms+30)};
   np.addEventListener('touchend',end);np.addEventListener('touchcancel',end)})();
 
@@ -1545,7 +1554,7 @@ $('scrim').onclick=closeSheet;
     const v=e.timeStamp-s0.lt>90?0:s0.v,close=e.type!=='touchcancel'&&(s0.dy>Math.min(140,s0.h*.3)||(v>.45&&s0.dy>10));
     sh.classList.remove('drag');sc.classList.remove('drag');
     const ms=close?Math.round(Math.max(220,Math.min(330,(s0.h-s0.dy)/Math.max(v,.9)))):370;
-    sh.style.transition=`transform ${ms}ms ${close?'cubic-bezier(.3,.5,.3,1)':'cubic-bezier(.2,.9,.25,1.05)'}`;sc.style.transition=`opacity ${ms}ms linear`;
+    sh.style.transition=`transform ${ms}ms ${close?goOn(v,ms,s0.h-s0.dy):'cubic-bezier(.2,.9,.25,1.05)'}`;sc.style.transition=`opacity ${ms}ms linear`;
     sh.style.transform='';sc.style.opacity='';if(close)closeSheet(ms);
     setTimeout(()=>{sh.style.transition='';sc.style.transition=''},ms+30)};
   sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)})();
@@ -2640,10 +2649,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=121;
+const APP_NUM=122;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225153516';
+const APP_VER='20261225154815';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
