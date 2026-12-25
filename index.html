@@ -653,6 +653,10 @@ function statusBar(){const N=$('np').classList,np=N.contains('open')&&!N.contain
   /* al buio i due neri sono uguali: non c'è niente da ridipingere */
   const k=np&&!d?c:'';if(k===barK)return;barK=k;for(const e of[document.documentElement,document.body])e.style.backgroundColor=k;$('navbar').style.visibility=k?'hidden':''}
 let barT=0;
+/* una chiamata o il ritorno dallo sfondo possono far tornare iOS al colore di partenza della striscia: glielo ridico. Lo stesso valore verrebbe ignorato, quindi passo per una tinta quasi uguale */
+let barA=0;function barAgain(){if(document.hidden)return;clearTimeout(barA);barA=setTimeout(()=>{if(document.hidden||$('np').classList.contains('drag'))return;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=m.content==='#000000'?'#010101':m.content==='#ffffff'?'#fefefe':'#f4f3f6'});requestAnimationFrame(()=>requestAnimationFrame(()=>{barK=null;statusBar()}))},120)}
+document.addEventListener('visibilitychange',barAgain);['pageshow','focus','resize'].forEach(n=>window.addEventListener(n,barAgain));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>statusBar());
 function applySettings(){
   const r=document.documentElement;
@@ -2598,10 +2602,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=110;
+const APP_NUM=111;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261224175907';
+const APP_VER='20261225110001';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
