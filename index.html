@@ -1326,6 +1326,8 @@ function renderUpNext(){jamPush();nativeQueue();const box=$('upNext'),L=$('upLis
   L.innerHTML=ids.map((id,i)=>{const t=S.byId.get(id);if(!t)return'';const q=i<nq;return`<button class="up-item" data-up="${i}" style="animation-delay:${i*40}ms"><div class="art" data-a="${id}"></div><div class="txt"><div class="t">${esc(t.name)}</div><div class="s">${q?'<span class="q">In coda · </span>':''}${esc(folLab(t))}${t.duration?' · '+fmt(t.duration):''}</div></div>${cacheIdx[id]||t.offline||urls[id]?'<span class="s" title="Pronto">'+ICON.down+'</span>':''}</button>`}).join('');
   L.querySelectorAll('[data-a]').forEach(a=>paintArt(a,S.byId.get(a.dataset.a)));
   L.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>jumpTo(+b.dataset.up))}
+/* l'ultimo aggiunto è sempre il prossimo a suonare, davanti a quelli già in coda. Più brani insieme restano nel loro ordine; uno già in coda si sposta in cima invece di raddoppiare */
+function queueFirst(ids){ids=ids.filter((id,i)=>id!==S.curId&&S.byId.has(id)&&ids.indexOf(id)===i);if(!ids.length)return;S.up=[...ids,...S.up.filter(id=>!ids.includes(id))];if(!S.curId)next(false);renderUpNext();savePos();setTimeout(preloadNext,300)}
 const upCount=()=>S.up.filter(id=>id!==S.curId).length;
 function jumpTo(i){const ids=upcoming(NEXT_N);const id=ids[i];if(!id)return;setQ(false);
   if(i<upCount()){S.up.splice(S.up.indexOf(id),1)}else{let k=S.ctx.indexOf(id,S.pos+1);if(k<0)k=S.ctx.indexOf(id);S.pos=k}
@@ -1543,8 +1545,7 @@ const headFor=t=>`<div class="sh-head"><div class="art" id="shArt"></div><div cl
 
 function trackMenu(id){const t=S.byId.get(id);if(!t)return;
   const opts=[
-    {icon:ICON.playNext,label:'Riproduci dopo',fn:()=>{if(jamQueue(id,true))return;if(id===S.curId){toast('Questo brano è già in riproduzione');return}S.up.unshift(id);if(!S.curId)next();toast('Suonerà dopo il brano attuale');renderUpNext();setTimeout(preloadNext,300)}},
-    {icon:ICON.queueAdd,label:'Aggiungi in coda',fn:()=>{if(jamQueue(id,false))return;if(id===S.curId){toast('Questo brano è già in riproduzione');return}S.up.push(id);if(!S.curId)next();toast('Aggiunto in coda');renderUpNext();setTimeout(preloadNext,300)}},
+    {icon:ICON.queueAdd,label:'Aggiungi in coda',fn:()=>{if(jamQueue(id,true))return;if(id===S.curId){toast('Questo brano è già in riproduzione');return}queueFirst([id]);toast('In coda: è il prossimo')}},
     {icon:`<span class="acc">${ICON.heart(20,t.fav)}</span>`,label:t.fav?'Togli dai preferiti':'Aggiungi ai preferiti',fn:()=>setFav(t,!t.fav)},
     ...(!t.demo&&navigator.share?[{icon:ICON.share,label:'Condividi il brano',hint:'WhatsApp, AirDrop',fn:()=>{blobFor(t,{fetch:false}).then(b=>{if(b)shareBlobs[t.id]=b;shareTrack(t)})}}]:[]),
     ...(!t.demo&&plUsed()?[{icon:ICON.playNext,label:'Aggiungi a playlist',fn:()=>setTimeout(()=>plAddSheet([t.id]),SHEET_GAP)}]:[]),
@@ -1891,9 +1892,9 @@ $('selAct').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||!S.sel)retur
   else if(k==='del')deleteSheet(ts)};
 async function queueMany(ids){
   if(jamIsGuest()){const l=ids.slice(0,20);toast(nBr(l.length)+(l.length===1?' chiesto':' chiesti')+' alla Jam'+(ids.length>20?' (massimo 20 per volta)':''),2600);
-    for(const id of l){const t=S.byId.get(id);if(!jamIsGuest())return;if(t)await jamSend({y:'cmd',a:'add',k:jamKey(t),n:t.name})}return}
+    for(const id of l.reverse()){const t=S.byId.get(id);if(!jamIsGuest())return;if(t)await jamSend({y:'cmd',a:'add',k:jamKey(t),n:t.name,next:true})}return}/* dall'ultimo al primo: ognuno va in cima, così arrivano nell'ordine scelto */
   const l=ids.filter(i=>i!==S.curId);if(!l.length){toast('Questo brano è già in riproduzione');return}
-  S.up.push(...l);if(!S.curId)next(false);renderUpNext();savePos();setTimeout(preloadNext,300);toast(l.length===1?'Aggiunto in coda':nBr(l.length)+' in coda',1800)}
+  queueFirst(l);toast(l.length===1?'Aggiunto in coda':nBr(l.length)+' in coda',1800)}
 let keepingMany=false;
 async function keepMany(ts){if(keepingMany){toast('Sto già scaricando, aspetta un attimo');return}selEnd();
   if(ts.every(t=>t.offline)){for(const t of ts)await dbxUnkeep(t,true);toast(nBr(ts.length)+(ts.length===1?' tolto':' tolti')+' dal telefono');return}
@@ -2379,7 +2380,7 @@ function jamGo(id){const u=S.up.indexOf(id);if(u>=0){S.up.splice(u,1);load(id,tr
   const k=S.ctx.indexOf(id);if(k>=0){S.pos=k;load(id,true);return}S.up.unshift(id);next(false)}
 function jamCmd(o){const who=o.who||'Qualcuno',ctl=jam.ctl!==false;
   if(o.a==='add'||(!ctl&&o.a==='play')){const t=jamFind(o.k,o.n);if(!t){toast(`${who} vorrebbe «${o.n}», ma non è nella tua libreria`,3500);return}
-    if(t.id===S.curId){jamPush(true);return}if(o.next)S.up.unshift(t.id);else S.up.push(t.id);toast(`${who} ha aggiunto «${t.name}»`,2600);if(!S.curId)next(false);renderUpNext();setTimeout(preloadNext,300);jamPush(true);return}
+    if(t.id===S.curId){jamPush(true);return}if(o.next)queueFirst([t.id]);else{S.up.push(t.id);if(!S.curId)next(false);renderUpNext();setTimeout(preloadNext,300)}toast(`${who} ha aggiunto «${t.name}»`,2600);jamPush(true);return}
   if(!ctl){jamPush(true);return}
   if(o.a==='play'){const t=jamFind(o.k,o.n);if(!t){toast(`${who} vorrebbe «${o.n}», ma non è nella tua libreria`,3500);jamPush(true);return}
     if(t.id!==S.curId){toast(`${who} ha messo «${t.name}»`,2200);jamGo(t.id)}jamPush(true)}
@@ -2628,10 +2629,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=117;
+const APP_NUM=118;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225142057';
+const APP_VER='20261225143024';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2696,7 +2697,7 @@ $('upIn').addEventListener('change',e=>{if(!$('sheet').hidden)closeSheet();const
   const end=e=>{if(!st)return;const s0=st;st=null;if(s0.dir!=='h'){return}if(e.type==='touchcancel')s0.arm=false;
     s0.r.dataset.swiped='1';setTimeout(()=>{delete s0.r.dataset.swiped},400);reset(s0.r);
     if(s0.arm){const id=s0.r.dataset.id,t=S.byId.get(id);
-      if(id===S.curId&&!jamIsGuest())toast('Questo brano è già in riproduzione',1800);else if(!jamQueue(id,false)){S.up.push(id);if(!S.curId)next(false);renderUpNext();setTimeout(preloadNext,300);toast(t?'In coda: '+t.name:'Aggiunto in coda',1800)}
+      if(id===S.curId&&!jamIsGuest())toast('Questo brano è già in riproduzione',1800);else if(!jamQueue(id,true)){queueFirst([id]);toast(t?'Prossimo: '+t.name:'Aggiunto in coda',1800)}
       if(s0.bg)s0.bg.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'}
     if(s0.bg){const bg=s0.bg;bg.classList.add('back');requestAnimationFrame(()=>{bg.style.width='0px';bg.style.opacity='0'})}
     const bg=s0.bg;setTimeout(()=>bg&&bg.remove(),800)};
