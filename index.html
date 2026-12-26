@@ -360,8 +360,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .navbar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0;transform:none}
 .navbar::after,.selbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:20px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 /* i vetri costano: quelli che non si vedono sono spenti del tutto */
-.navbar{visibility:hidden;transition:opacity .26s ease,visibility 0s .26s}
-.navbar.show{visibility:visible;transition-delay:0s}
+.navbar{visibility:hidden;opacity:1;transition:none;background:none;padding-inline:0}.navbar.show{visibility:visible}
+.navbar::before{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--b,0)}.navbar::after{opacity:var(--b,0)}
+.nav-in{position:relative;padding-inline:16px;box-sizing:border-box}.nav-t{opacity:var(--t,0)}#navBack{opacity:var(--b,0)}
+.pin #setBtn,.pin #addBtn{visibility:hidden}
 .toast,.swhint{visibility:hidden}
 .toast{transition:opacity .3s,visibility 0s .3s}.toast.show{visibility:visible;transition-delay:0s}
 .swhint.show,.swhint.out{visibility:visible}
@@ -1020,7 +1022,7 @@ function azKey(n){const c=(String(n||'').trim().normalize('NFD')[0]||'').toUpper
 function azSync(){const A=$('az'),byName=S.tab==='folder'?fSort()==='title':(S.tab==='songs'||S.tab==='favs')&&SET.sort==='title';
   const m=new Map();if(byName&&!S.query.trim()&&!$('list').hidden&&S.visible.length>=15)for(const id of S.visible){const t=S.byId.get(id),k=t&&azKey(t.name);if(k&&!m.has(k))m.set(k,id)}
   A._m=m;A.hidden=m.size<4;const h=A.hidden?'':[...m.keys()].map(k=>`<span data-k="${k}"><b>${k}</b></span>`).join('');if(A._h!==h){A._h=h;A.innerHTML=h}}
-function render(){document.documentElement.classList.remove('b0','b0x');renderLib();azSync()}
+function render(){document.documentElement.classList.remove('b0','b0x');if(typeof navReady!=='undefined'&&navReady)requestAnimationFrame(()=>navFit());renderLib();azSync()}
 function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab)){S.tab=tabs[0];S.folder=S.pl=null}if(S.sel&&viewKey()!==S.selView)selEnd();
   const inFolder=S.tab==='folder',inPl=S.tab==='playlist',sub=inFolder||inPl;
   if(inPl&&(!plGet()[S.pl]||plGet()[S.pl].del)){S.tab=homeTab('playlists');S.pl=null;return render()}
@@ -2586,8 +2588,15 @@ $('jamPill').onclick=()=>{if(jamIsGuest()&&jam.needTap){jam.needTap=false;jamUI(
 const goTab=e=>{const b=e.target.closest('button[data-tab]');if(!b)return;const k=b.dataset.tab;if(k===S.tab){if(e.type==='click'&&window.scrollY)window.scrollTo(0,0);return}{const o=tabsOn();tabDir=o.indexOf(k)<o.indexOf(S.tab)?-1:1}S.nav=[];S.tab=k;S.folder=null;S.pl=null;render();tabDir=0;window.scrollTo(0,0)};
 $('seg').addEventListener('pointerdown',e=>{if(e.button===0&&e.isPrimary!==false)goTab(e)});$('seg').onclick=goTab;
 $('navSet').onclick=settingsSheet;$('navAdd').onclick=addSheet;$('navBack').onclick=()=>$('back').click();
-(()=>{const nb=$('navbar');let on=false;const upd=()=>{const v=window.scrollY>70;if(v!==on){on=v;nb.classList.toggle('show',v);nb.setAttribute('aria-hidden',String(!v))}};
-  window.addEventListener('scroll',upd,{passive:true});upd()})();
+var navReady=true;
+/* barra in alto legata allo scorrimento, senza tempi suoi: i pulsanti si fermano dove sono, il titolo grande sfuma in quello piccolo e lo sfondo si riempie
+   prima che ci arrivi sotto qualcosa. Una dissolvenza a tempo lasciava vedere per un attimo le schede attraverso la barra */
+const navFit=(()=>{const nb=$('navbar'),h=$('h1'),R=document.documentElement;let Y=17,pin=null,last='';const cl=x=>Math.max(0,Math.min(1,x));
+  const upd=()=>{const y=window.scrollY,p=y>=Y,b=cl((y-Y)/12),t=cl((y-Y-9)/16),o=cl(1-(y-Y+12)/24),k=[p,b.toFixed(2),t.toFixed(2),o.toFixed(2)].join();if(k===last)return;last=k;
+    if(p!==pin){pin=p;nb.classList.toggle('show',p);R.classList.toggle('pin',p);nb.setAttribute('aria-hidden',String(!p))}
+    nb.style.setProperty('--b',b.toFixed(2));nb.style.setProperty('--t',t.toFixed(2));h.style.opacity=o===1?'':o.toFixed(2);$('folderMore').style.opacity=h.style.opacity};
+  const fit=()=>{const q=$('setBtn').getBoundingClientRect(),n=$('navSet').getBoundingClientRect();if(q.height)Y=Math.max(1,Math.round(q.top+window.scrollY-n.top));upd()};
+  window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',fit);fit();return fit})();
 (()=>{const m=$('mini');let lastY=window.scrollY,acc=0,small=false;const set=v=>{if(v!==small){small=v;m.classList.toggle('compact',v)}};
   window.addEventListener('scroll',()=>{const y=window.scrollY,d=y-lastY;lastY=y;if((d>0)!==(acc>0))acc=0;acc+=d;
     if(y<80||acc<-24)set(false);else if(!small&&acc>36&&window.innerHeight+y<document.documentElement.scrollHeight-4)set(true)},{passive:true})})();
@@ -2655,10 +2664,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=124;
+const APP_NUM=125;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226075315';
+const APP_VER='20261226080034';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
