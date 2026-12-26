@@ -1802,10 +1802,10 @@ const dirOK=()=>'webkitdirectory'in document.createElement('input')&&(!IOS||(win
 /* su iPhone niente "audio/*": Safari lo scambia per video e prima dei file apre un menu con Libreria foto e Registra video */
 if(IOS)['gdUpIn','upIn','fileIn'].forEach(id=>$(id).setAttribute('accept','.wav,.aif,.aiff,.m4a,.mp3,.flac,.aac'));
 /* il tocco sulla riga sceglie i brani, l'iconcina a destra una cartella intera: l'iPhone non ha una finestra sola per file e cartelle */
-function addSheet(){const G=gdPriv(),D=dbxShared(),F=dirOK();const row=(id,dir,ic,l,h)=>`<div class="opt duo"><label for="${id}" role="button">${ic}<span class="lbl">${l}</span><span class="hint">${h}</span></label>${F?`<label class="dirb" for="${dir}" role="button" aria-label="${l}: cartella intera">${ICON.folder}</label>`:''}</div>`;
+function addSheet(){const G=gdPriv(),D=dbxShared(),F=dirOK();const row=(id,dir,ic,l)=>`<div class="opt duo"><label for="${id}" role="button">${ic}<span class="lbl">${l}</span></label>${F?`<label class="dirb" for="${dir}" role="button" aria-label="${l}: cartella intera">${ICON.folder}</label>`:''}</div>`;
   openSheet(`<h2 class="sh-title">Aggiungi brani</h2>
-    <div class="opts">${G?row('gdUpIn','gdDirIn',ICON.cloud,'Su Google Drive','solo tuoi'):''}${D?row('upIn','upDirIn',ICON.cloud,'Su Dropbox','arrivano a tutti'):''}${row('fileIn','fileDirIn',ICON.file,G||D?'Solo qui':'Scegli',IOS?'su questo telefono':'su questo dispositivo')}</div>
-    <div class="opts">${GD_KEY?`<button class="opt" id="addGd">${SET.gdRoot?SETI.upd:ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span><span class="hint">${SET.gdRoot?'':'automatico'}</span></button>`:''}${DBX_KEY?`<button class="opt" id="addDbx">${dbxOn()&&SET.dbxFolders.length?SETI.upd:ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span><span class="hint">${dbxOn()?'':'automatico'}</span></button>`:''}</div>`,
+    <div class="opts">${G?row('gdUpIn','gdDirIn',ICON.cloud,'Google Drive'):''}${D?row('upIn','upDirIn',ICON.cloud,'Dropbox'):''}${row('fileIn','fileDirIn',ICON.file,IOS?'Questo telefono':'Questo dispositivo')}</div>
+    <div class="opts">${GD_KEY?`<button class="opt" id="addGd">${SET.gdRoot?SETI.upd:ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span></button>`:''}${DBX_KEY?`<button class="opt" id="addDbx">${dbxOn()&&SET.dbxFolders.length?SETI.upd:ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span></button>`:''}</div>`,
   el=>{mountPickers(el);const gb=el.querySelector('#addGd');if(gb)gb.onclick=()=>{closeSheet();if(SET.gdRoot)gdSync(true);else setTimeout(gdConnectSheet,SHEET_GAP)};const d=el.querySelector('#addDbx');if(d)d.onclick=()=>{closeSheet();if(!dbxOn())dbxConnect(false);else if(!SET.dbxFolders.length)setTimeout(()=>dbxFolderSheet(''),SHEET_GAP);else dbxSync(true)}})}
 /* file scelti: con una cartella intera si dice prima quanti brani ci sono dentro, così una cartella sbagliata non parte da sola */
 function picked(e,where,go){if(!$('sheet').hidden)closeSheet();const l=fromInput(e.target.files||[]),dir=l.some(x=>x.path.includes('/'));e.target.value='';const aud=l.filter(x=>isAudio(x.file));
@@ -2776,10 +2776,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=136;
+const APP_NUM=137;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226111125';
+const APP_VER='20261226124416';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
