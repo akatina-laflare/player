@@ -422,16 +422,19 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 /* la schermata del brano riempie tutto; la coda sta sotto e si apre con uno scorrimento breve verso l'alto, con lo scorrimento nativo */
 .np-in{--pt:calc(8px + env(safe-area-inset-top,0px));--pb:calc(12px + env(safe-area-inset-bottom,0px));padding-top:var(--pt);padding-bottom:var(--pb);scroll-snap-type:y mandatory;scroll-padding:var(--pt) 0 var(--pb);scrollbar-width:none}
 .np-in::-webkit-scrollbar{display:none}
-.np-main{min-height:100%;display:flex;flex-direction:column;gap:18px;scroll-snap-align:start}
+.np-main{min-height:calc(100% + var(--pb));padding-bottom:var(--pb);box-sizing:border-box;display:flex;flex-direction:column;gap:18px;scroll-snap-align:start}
 .np-main>.big{max-width:min(400px,100%,44vh);margin:auto}
-.np-in>.upnext{padding-bottom:6px;scroll-snap-align:end}.np-in .up-item:nth-child(3){scroll-snap-align:end}
+.np-in>.upnext{margin-top:-14px;padding-bottom:6px;scroll-snap-align:end}.np-in .up-item:nth-child(3){scroll-snap-align:end}
 .np-in .up-item{animation:none}
 .np-peek svg{transition:transform .3s var(--ios)}.np.q .np-peek svg{transform:rotate(180deg)}.np.q .np-peek span{display:none}
 .np-peek{align-self:center;display:flex;align-items:center;gap:5px;padding:8px 18px;margin:-4px 0 -2px;font-size:12px;font-weight:600;color:var(--np-muted);opacity:.75}
 .np-peek[hidden]{display:none}
 .np-peek:active{opacity:.4}
 @media (max-height:720px){.np-main>.big{max-width:min(100%,34vh)}.np-main{gap:12px}}
-@media (min-height:760px){.np-main{gap:24px}}
+@media (min-height:900px){.np-main{gap:24px}}
+/* schermi più bassi: la copertina cede quanto basta perché la freccia "Prossimi" resti intera */
+@media (max-height:899px) and (orientation:portrait){.np-main>.big{max-width:min(100%,44vh,calc(100vh - var(--pt) - var(--pb) - 404px))}}
+@media (max-height:720px) and (orientation:portrait){.np-main>.big{max-width:min(100%,34vh,calc(100vh - var(--pt) - var(--pb) - 364px))}}
 /* telefono in orizzontale: copertina a sinistra e comandi a destra, tutto in vista senza scorrere */
 @media (max-height:480px) and (orientation:landscape){.np-in{max-width:780px}.np-main{display:grid;grid-template-columns:min(52vh,34vw) minmax(0,1fr);column-gap:32px;row-gap:6px;align-content:center}.np-main>*{grid-column:2}.np-main>.grab,.np-main>.np-head,.np-main>.np-peek{grid-column:1/-1}.np-main>.np-peek{justify-self:center;margin:0;padding-block:2px}
   .np-main>.big:not(.ghost){grid-column:1;grid-row:3/span 5;align-self:center;margin:0;width:100%;max-width:none}}
@@ -2664,10 +2667,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=125;
+const APP_NUM=126;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226080034';
+const APP_VER='20261226082005';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
