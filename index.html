@@ -738,6 +738,7 @@ const saveTrack=t=>t.demo?Promise.resolve(true):idb.put('tracks',metaOf(t));
 /* ================= utilità ================= */
 const fmt=s=>{if(!isFinite(s)||s<0)s=0;s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 const fmtLong=s=>{if(s<60)return Math.round(s)+' s';s=Math.round(s/60);if(s<60)return s+' min';return Math.floor(s/60)+' h '+(s%60)+' min'};
+const nSize=(n,b)=>!n&&!b?'Nessuno':(n?(n===1?'1 brano':n+' brani')+' · ':'')+fmtSize(b);
 const fmtSize=b=>b>=1073741824?(b/1073741824).toFixed(2).replace('.',',')+' GB':b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const extOf=n=>((n||'').match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase();
 const AUDIO_EXT=['wav','wave','aif','aiff','aifc','mp3','m4a','aac','caf','flac','ogg','opus','alac'];
@@ -1687,9 +1688,8 @@ function tabSettings(box){const paint=()=>{const off=tabOff();box.innerHTML=tabO
     box.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg,off=tabOff(),on=off.includes(k);if(!on&&tabsOn().length<2){toast('Lascia accesa almeno una scheda');return}
       SET.tabsOff=on?off.filter(x=>x!==k):[...off,k];saveSet();b.setAttribute('aria-checked',String(on));render()});
     queueDrag(box,(i,to)=>{const o=tabOrder();o.splice(to,0,o.splice(i,1)[0]);SET.tabs=o;saveSet();paint();render()})};paint()}
-const stor={est:'',pers:null,ok:false};
-async function storInfo(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();stor.est=`${fmtSize(e.usage||0)} usati${e.quota?' su circa '+fmtSize(e.quota)+' disponibili':''}`}}catch(e){}
-  try{stor.pers=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}stor.ok=true}
+const stor={pers:null,ok:false};
+async function storInfo(){try{stor.pers=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}stor.ok=true}
 setTimeout(storInfo,2500);
 /* prima pagina corta, il resto in sottomenu. Dentro si torna indietro con la freccia o scorrendo dal bordo; page: main, sync (Dropbox e Drive), look, tabs, mem */
 const _svg=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -1697,7 +1697,7 @@ const SETI={sync:_svg('<path d="M4 9.500h13.500M14 5.500l4 4-4 4M20 15.500H6.500
 let setUp=null,setPage='main';
 async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   /* il calcolo dello spazio può essere lento: uso l'ultimo risultato e intanto lo aggiorno */
-  const fresh=storInfo();if(!stor.ok)await Promise.race([fresh,new Promise(r=>setTimeout(r,60))]);const est=stor.est,pers=stor.pers;
+  const fresh=storInfo();if(!stor.ok)await Promise.race([fresh,new Promise(r=>setTimeout(r,60))]);const pers=stor.pers;
   const seg=(key,vals)=>`<div class="segs" data-key="${key}">${vals.map(([v,l])=>`<button data-v="${v}" aria-pressed="${SET[key]===v}">${l}</button>`).join('')}</div>`;
   const mine=own().filter(t=>!isCloud(t)||t.offline);
   const nDup=page==='main'?dupeCount():0;
@@ -1705,7 +1705,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot;
   const P={
   main:['Impostazioni',null,()=>`<div class="opts">${go('sync',SETI.sync,'Sincronizzazione',syncState().h)}</div>
-    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria del telefono',fmtSize(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
+    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria del telefono',(b=>b?fmtSize(b):'vuota')(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
     <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=2" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
   sync:['Sincronizzazione','main',()=>`<div id="syncBox">${syncHTML()}</div><div class="sec">Servizi collegati</div><div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>`],
@@ -1721,16 +1721,14 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   tabs:['Schede','main',()=>`<div class="sec">Schede in alto</div>
     <div class="opts" id="tabSet"></div>
     <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>`],
-  mem:['Memoria del telefono','main',()=>`<div class="sec">Brani pronti</div>
+  mem:['Memoria del telefono','main',()=>`<div class="sec">Spazio per i brani pronti</div>
     <div class="segs" id="cacheSeg">${CACHE_OPTS.map(([v,l])=>`<button data-mb="${v}" aria-pressed="${(SET.cacheMB==null?1024:SET.cacheMB)===v}">${l}</button>`).join('')}</div>
-    <div class="opts"><div class="opt"><span class="lbl">Occupati adesso<span class="s" style="display:block;margin-top:2px">${Object.keys(cacheIdx).length} brani · ${fmtSize(cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
-    <p class="note">I brani che hai ascoltato e i 4 successivi restano pronti e partono subito. Quando si arriva al limite, il player toglie da solo quelli che non ascolti da più tempo.</p>
+    <div class="opts"><div class="opt"><span class="lbl">Occupati adesso<span class="s" style="display:block;margin-top:2px">${nSize(Object.keys(cacheIdx).length,cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
     <div class="sec">Brani salvati</div>
     <div class="opts">${onD||onG?`<div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>`:''}
-      <div class="opt"><span class="lbl">Salvati sul telefono<span class="s" style="display:block;margin-top:2px">${mine.length} ${mine.length===1?'brano':'brani'} · ${fmtSize(mine.reduce((s,t)=>s+(t.size||0),0))}</span></span></div>
+      <div class="opt"><span class="lbl">Salvati sul telefono<span class="s" style="display:block;margin-top:2px">${nSize(mine.length,mine.reduce((s,t)=>s+(t.size||0),0))}</span></span></div>
       ${pers===false?`<button class="opt" id="persist"><span class="lbl">Proteggi i brani dalla pulizia automatica</span></button>`:pers?`<div class="opt"><span class="lbl">Protetti dalla pulizia automatica</span><span aria-hidden="true">✓</span></div>`:''}
-      ${mine.length?`<button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal telefono</span></button>`:''}</div>
-    <p class="note">${est?'In tutto il player occupa '+esc(est.replace(' usati',''))+'. ':''}I file su Drive e Dropbox non vengono mai toccati.</p>`]};
+      ${mine.length?`<button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal telefono</span></button>`:''}</div>`]};
   const[title,up,body]=P[page],home=page==='main';
   openSheet(home?`<h2 class="sh-title">${title}</h2>${body()}`:`<button class="set-h" data-go="${up}" data-dir="-1" aria-label="Indietro a ${P[up][0]}">${SETI.back}<h2 class="sh-title">${title}</h2></button>${body()}`,
   el=>{const sh=$('sheet');sh.classList.add('set');setUp=up;setPage=page;if(dir){sh.scrollTop=0;el.style.setProperty('--sx',dir*26+'px');el.classList.remove('nav');void el.offsetWidth;el.classList.add('nav')}else el.classList.remove('nav');
@@ -2708,10 +2706,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=131;
+const APP_NUM=132;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226090202';
+const APP_VER='20261226090845';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
