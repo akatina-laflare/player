@@ -748,7 +748,7 @@ const dirOf=p=>{const a=(p||'').split('/');a.pop();return a.join('/')};
 const lastSeg=p=>(p||'').split('/').filter(Boolean).pop()||p;
 /* Cartelle per anno: i brani di Google Drive si raggruppano per anno. I file restano dove sono: t.f0 è la cartella vera, t.folder quella mostrata.
    LA FLARE, Scartati e Da riprendere non si toccano mai; Dropbox tiene tutte le sue cartelle */
-const seasonsOn=()=>SET.seasons==null?gdPriv():!!SET.seasons;
+const seasonsOn=()=>gdPriv();/* sempre: la divisione per anno non si spegne più */
 const KEEP_DIR=/la[\s_-]*flare|scartat|riprend/i;
 const yearOf=t=>t.added>1e6?new Date(t.added).getFullYear():0;
 /* i file di WhatsApp portano la data nel nome (AUDIO-2020-09-16-…, AUD-20190602-…): se è più vecchia di quella del file è quella vera. Una data scelta a mano vince sempre */
@@ -1703,7 +1703,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot,svc=[onD&&'Dropbox',onG&&'Drive'].filter(Boolean).join(', ');
   const P={
   main:['Impostazioni',null,()=>`<div class="opts">${go('svc',ICON.cloud,'Servizi collegati',svc||'nessuno')}</div>
-    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede e cartelle')}${go('mem',SETI.mem,'Memoria del telefono',fmtSize(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
+    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria del telefono',fmtSize(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
     <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=2" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
   svc:['Servizi collegati','main',()=>`<div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>
@@ -1717,10 +1717,9 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
     <div class="sec">Copertine</div>
     ${seg('coverStyle',[['grafite','Grafite'],['classica','Classica'],['tinta','Colori']])}
     <p class="note">Puoi cambiare la copertina di un brano o di una cartella dal suo menu ···. Un'immagine messa nella cartella (per esempio cover.jpg) vale per tutti i suoi brani.</p>`],
-  tabs:['Schede e cartelle','main',()=>`<div class="sec">Schede in alto</div>
+  tabs:['Schede','main',()=>`<div class="sec">Schede in alto</div>
     <div class="opts" id="tabSet"></div>
-    <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>
-    ${onG?`<div class="sec">Cartelle</div><div class="opts"><div class="opt"><span class="lbl">Cartelle per anno</span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per anno"></button></div></div>`:''}`],
+    <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>`],
   mem:['Memoria del telefono','main',()=>`<div class="sec">Brani pronti</div>
     <div class="segs" id="cacheSeg">${CACHE_OPTS.map(([v,l])=>`<button data-mb="${v}" aria-pressed="${(SET.cacheMB==null?1024:SET.cacheMB)===v}">${l}</button>`).join('')}</div>
     <div class="opts"><div class="opt"><span class="lbl">Occupati adesso<span class="s" style="display:block;margin-top:2px">${Object.keys(cacheIdx).length} brani · ${fmtSize(cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
@@ -2102,7 +2101,6 @@ function gdSettingsMount(el){const g=k=>el.querySelector(k);
   if(g('#gdGo'))g('#gdGo').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,SHEET_GAP)};
   if(g('#gdChange'))g('#gdChange').onclick=()=>{closeSheet();setTimeout(gdConnectSheet,SHEET_GAP)};
   if(g('#gdShare'))g('#gdShare').onclick=()=>{closeSheet();setTimeout(gdShareSheet,SHEET_GAP)};
-  if(g('#tgSea'))g('#tgSea').onclick=async e=>{const b=e.currentTarget;SET.seasons=!seasonsOn();saveSet();b.setAttribute('aria-checked',String(SET.seasons));const ch=placeAll();S.nav=[];if(S.tab==='folder'&&!lib().some(t=>t.folder===S.folder)){S.tab=homeTab('folders');S.folder=null}render();if(S.curId)updateNow();for(const t of ch)await saveTrack(t)};
   if(g('#gdLink'))g('#gdLink').onclick=async()=>{const link=REDIR+'?gd='+SET.gdRoot.id;
     try{if(navigator.share){await navigator.share({title:'Studio Player',text:'Ascolta i nostri pezzi',url:link});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(link);toast('Link copiato')}catch(e){toast(link,6000)}};
@@ -2690,10 +2688,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=128;
+const APP_NUM=129;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226083256';
+const APP_VER='20261226083850';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
