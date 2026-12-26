@@ -442,9 +442,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .seg{position:relative}.seg button{position:relative}
 .seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/var(--n,3));border-radius:13px;background:var(--lg-bg);box-shadow:var(--lg-soft),inset 0 1px 0 var(--lg-edge);transform:translateX(calc(var(--i,0)*100%));transition:transform var(--sd,.34s) var(--se,var(--ios))}
 .seg button[aria-selected="true"]{background:none;box-shadow:none}.seg button{transition:color .26s}
+/* fascia invisibile in cima: iPadOS (e iOS) colora la striscia dell'orologio leggendo lo sfondo dell'elemento fisso che trova lì.
+   Senza, ci mostrava sfocato quello che era scorso sotto la barra. background-clip:text fa sì che non si disegni niente */
+.topband{position:fixed;left:0;right:0;top:0;height:14px;z-index:2147483647;pointer-events:none;background-color:var(--bg);-webkit-background-clip:text;background-clip:text}
 /* passaggio tra le schede col dito: .pane è la scheda vera, .pane.ghost la sua vicina, disegnata uguale e tolta alla fine */
 /* alta almeno quanto lo schermo: anche una scheda quasi vuota sente il dito */
-.wrap{position:relative;touch-action:pan-y;box-sizing:border-box;min-height:100vh}.pane{display:flow-root}:root:not(.b0) .pane>.sub:empty{display:none}.pane.ghost{position:absolute;left:16px;right:16px;pointer-events:none}
+.wrap{position:relative;touch-action:pan-y;box-sizing:border-box;min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}.pane{display:flow-root}:root:not(.b0) .pane>.sub:empty{display:none}.pane.ghost{position:absolute;left:16px;right:16px;pointer-events:none}
 .seg.drag::before{transition:none}
 .az{transition:opacity .2s}.az.off{opacity:0;pointer-events:none}
 /* barra "Installa": sospesa sopra il mini player */
@@ -518,6 +521,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 @media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter{animation:none}.toast,.toast.show{transition:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
+<div class="topband" id="topBand" aria-hidden="true"></div>
 <div class="navbar" id="navbar" aria-hidden="true">
   <div class="nav-in">
     <button class="ib acc" id="navBack" aria-label="Indietro" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -673,6 +677,8 @@ if(new URLSearchParams(location.search).get('state')==='studioapp'&&/Safari/.tes
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+/* come chiamare l'apparecchio: l'iPad si presenta come un Mac, ma col tocco */
+const PAD=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1&&!/iPhone/.test(navigator.userAgent)),SUL=PAD?"sull'iPad":'sul telefono',DEL=PAD?"dell'iPad":'del telefono';
 const ICON={cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   moon:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
   check:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
@@ -705,7 +711,7 @@ const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',tech:f
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme='HOST0'in window?window.HOST0:document.documentElement.getAttribute('data-theme');/* quello di partenza, non quello messo in anticipo qui sopra */
 /* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
-function statusBar(){const c=darkNow()?'#000000':'#ffffff';document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
+let bandC='';function statusBar(){const c=darkNow()?'#000000':'#ffffff';if(bandC!==c){const b=$('topBand');if(bandC&&b)b.replaceWith(b.cloneNode(false));bandC=c}document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
 /* una chiamata o il ritorno dallo sfondo possono far tornare iOS al colore di partenza della striscia: glielo ridico. Lo stesso valore verrebbe ignorato, quindi passo per una tinta quasi uguale */
 let barA=0;function barAgain(){if(document.hidden)return;clearTimeout(barA);barA=setTimeout(()=>{if(document.hidden)return;
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=darkNow()?'#010101':'#fefefe'});requestAnimationFrame(()=>requestAnimationFrame(()=>{statusBar()}))},120)}
@@ -1043,7 +1049,7 @@ function rowHTML(t){const c=coverOf(t),sub=[S.tab!=='folder'?folLab(t):null,t.du
   return`<li class="row" data-id="${t.id}" role="button" tabindex="0">
     <div class="art" data-art="${t.id}" style="background:${!c&&noteArt()?`url('${noteArt()}') center/cover`:artBg(c,t.name)}">${c||noteArt()?'':ICON.note}</div>
     <div class="meta"><div class="txt"><div class="t">${esc(t.name)}</div><div class="s">${t.demo?'<span class="tag">Esempio</span>':''}${esc(sub)}</div></div>
-    ${isCloud(t)&&t.offline?`<span class="s" aria-label="Scaricato sul telefono" title="Scaricato sul telefono">${ICON.down}</span>`:''}${t.fav?`<span class="heart" aria-label="Preferito">${ICON.heart(14,true)}</span>`:''}
+    ${isCloud(t)&&t.offline?`<span class="s" aria-label="Scaricato ${SUL}" title="Scaricato ${SUL}">${ICON.down}</span>`:''}${t.fav?`<span class="heart" aria-label="Preferito">${ICON.heart(14,true)}</span>`:''}
     <button class="more" data-more="${t.id}" aria-label="Opzioni per ${esc(t.name)}">${ICON.more}</button>${S.tab==='playlist'&&!S.query?'<span class="grip" data-grip aria-label="Trascina per riordinare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></span>':''}</div></li>`}
 let lastView='';
 /* schede in alto: ordine e visibilità si scelgono in Impostazioni (SET.tabs, SET.tabsOff). Senza una scelta,
@@ -1183,7 +1189,7 @@ async function srcFor(t){if(isCloud(t)&&!urls[t.id]&&!t.offline){const c=await c
   if(t.src==='dbx'&&!urls[t.id]){const off=await idb.get('blobs',t.id);
     if(!off){const c=tempLinks[t.id];if(c&&c.exp>Date.now())return c.url;
       try{const r=await dbxApi(acctFor(t),'files/get_temporary_link',{path:t.dbxId});tempLinks[t.id]={url:r.link,exp:Date.now()+3.5*3600e3};saveLinks();return r.link}
-      catch(e){if(!(want&&want.fail))toast(navigator.onLine===false?'Serve internet per questo brano. Dal menu ··· puoi scaricarlo sul telefono':'Dropbox non risponde: riprova tra poco',4200);return'__fail'}}}
+      catch(e){if(!(want&&want.fail))toast(navigator.onLine===false?'Serve internet per questo brano. Dal menu ··· puoi scaricarlo '+SUL:'Dropbox non risponde: riprova tra poco',4200);return'__fail'}}}
   if(urls[t.id]){if(!shareBlobs[t.id])blobFor(t).then(b=>{if(b)shareBlobs[t.id]=b});return urls[t.id]}const b=await blobFor(t);if(!b)return null;for(const k in shareBlobs)if(k!==t.id)delete shareBlobs[k];shareBlobs[t.id]=b;
   trimUrls();
   urls[t.id]=URL.createObjectURL(typed(b,t.file));return urls[t.id]}
@@ -1253,7 +1259,7 @@ function watch(){const w=want;if(!w||native||jam)return;if(w.id!==S.curId||loadS
 function wantNow(){if(!want||native||jam)return false;want.late=false;want.t0=performance.now();want.next=0;want.plays=0;if(want.fail>2)want.fail=2;watch();return true}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&want&&(!want.late||performance.now()-want.t0<900e3))wantNow()});
 async function load(id,autoplay,at=0){const byAuto=autoNext;autoNext=false;if(jamHookLoad(id))return;viaAuto=byAuto;netWait=null;clearTimeout(rvT);cut=null;meant=false;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id,quick=performance.now()-lastLoad<900;lastLoad=performance.now();S.curId=id;loading=my;if(autoplay&&!jam&&!native)wantSet(id,at);else want=null;S.A=S.B=null;updateAB();
-  const mini=$('mini');if(mini.hidden){mini.hidden=false;mini.classList.remove('enter');void mini.offsetWidth;mini.classList.add('enter')}
+  const mini=$('mini');if(mini.hidden){mini.hidden=false;toastPos();mini.classList.remove('enter');void mini.offsetWidth;mini.classList.add('enter')}
   updateNow();markPlaying();if(changed&&!artMoved){const b=$('bigArt');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap')}
   /* su iPhone l'app in background resta sveglia solo se suona: mentre preparo il brano faccio partire subito un silenzio,
      così si può bloccare lo schermo appena toccato il brano */
@@ -1410,7 +1416,7 @@ function updateNow(){const t=S.byId.get(S.curId);if(!t)return;
   if(i.kbps)kv.push(`<span>${i.kbps} kbps</span>`);if(t.size)kv.push(`<span>${fmtSize(t.size)}</span>`);
   if(t.duration)kv.push(`<span>${fmt(t.duration)}</span>`);kv.push(`<span>${t.plays||0} ascolti</span>`);
   if(i.lossless)kv.push(`<span class="tag ll" style="margin:0">Lossless</span>`);
-  $('tech').innerHTML=kv.join('')+`<span style="flex-basis:100%;font-family:var(--font)">${esc(t.file)}${isCloud(t)?` · ${cloudName(t)}, ${t.offline?'scaricato sul telefono':'in streaming'}`:''}</span>`;
+  $('tech').innerHTML=kv.join('')+`<span style="flex-basis:100%;font-family:var(--font)">${esc(t.file)}${isCloud(t)?` · ${cloudName(t)}, ${t.offline?'scaricato '+SUL:'in streaming'}`:''}</span>`;
   progress();syncPlay();renderUpNext();clearTimeout(warmT);warmT=setTimeout(warmArt,500)}
 /* le copertine dei brani vicini si preparano prima, così scorrendo compaiono già pronte */
 let warmT=0,warmImgs=[];
@@ -1664,7 +1670,7 @@ function trackMenu(id){const t=S.byId.get(id);if(!t)return;
     {icon:ICON.image,label:'Cambia copertina',forId:'coverIn',fn:()=>{coverTarget={track:t.id}}},
     ...(t.cover?[{icon:ICON.undo,label:'Torna alla copertina classica',fn:async()=>{delete t.cover;await saveTrack(t);coverTouch('t:'+t.id);refreshArt(t)}}]:[]),
     ...(t.folder&&(S.tab!=='folder'||S.folder!==t.folder)?[{icon:ICON.goFolder,label:'Vai alla cartella',hint:folLab(t),fn:()=>{closeNp();openFolder(t.folder)}}]:[]),
-    ...(isCloud(t)?(t.offline?[{icon:ICON.dl,label:'Togli dal telefono',hint:'resta su '+cloudName(t),fn:()=>dbxUnkeep(t)}]:[{icon:ICON.dl,label:'Scarica sul telefono',hint:'per l\'offline',fn:()=>dbxKeep(t)}]):[]),
+    ...(isCloud(t)?(t.offline?[{icon:ICON.dl,label:'Togli dal telefono',hint:'resta su '+cloudName(t),fn:()=>dbxUnkeep(t)}]:[{icon:ICON.dl,label:'Scarica '+SUL,hint:'per l\'offline',fn:()=>dbxKeep(t)}]):[]),
     {icon:ICON.trash,label:'Elimina dal player',danger:true,confirm:'Tocca di nuovo per eliminare',fn:()=>deleteTrack(t)}];
   sheetOptions('',opts,t.demo?'Brano di esempio: sparisce da solo quando aggiungi le tue canzoni.':isCloud(t)?`Eliminare qui lo toglie dal player: il file resta nella cartella ${cloudName(t)} e puoi ripristinarlo da Impostazioni › Eliminati.`:'Eliminare qui cancella solo la copia nel player: il file originale resta dov\'era.',headFor(t));paintArt($('shArt'),t)}
 const hiddenIds=()=>{try{return JSON.parse(ls.get('sp-hidden')||'[]')}catch(e){return[]}};
@@ -1758,7 +1764,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot;
   const P={
   main:['Impostazioni',null,()=>`<div class="opts">${go('sync',SETI.sync,'Sincronizzazione',syncState().h)}</div>
-    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria del telefono',(b=>b?fmtSize(b):'vuota')(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
+    <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria '+DEL,(b=>b?fmtSize(b):'vuota')(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
     <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=2" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
   sync:['Sincronizzazione','main',()=>`<div id="syncBox">${syncHTML()}</div><div class="sec">Servizi collegati</div><div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>`],
@@ -1774,12 +1780,12 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   tabs:['Schede','main',()=>`<div class="sec">Schede in alto</div>
     <div class="opts" id="tabSet"></div>
     <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>`],
-  mem:['Memoria del telefono','main',()=>`<div class="sec">Spazio per i brani pronti</div>
+  mem:['Memoria '+DEL,'main',()=>`<div class="sec">Spazio per i brani pronti</div>
     <div class="segs" id="cacheSeg">${CACHE_OPTS.map(([v,l])=>`<button data-mb="${v}" aria-pressed="${(SET.cacheMB==null?1024:SET.cacheMB)===v}">${l}</button>`).join('')}</div>
     <div class="opts"><div class="opt"><span class="lbl">Occupati adesso<span class="s" style="display:block;margin-top:2px">${nSize(Object.keys(cacheIdx).length,cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
     <div class="sec">Brani salvati</div>
-    <div class="opts">${onD||onG?`<div class="opt"><span class="lbl">Scarica i brani sul telefono<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani sul telefono"></button></div>`:''}
-      <div class="opt"><span class="lbl">Salvati sul telefono<span class="s" style="display:block;margin-top:2px">${nSize(mine.length,mine.reduce((s,t)=>s+(t.size||0),0))}</span></span></div>
+    <div class="opts">${onD||onG?`<div class="opt"><span class="lbl">Scarica i brani ${SUL}<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani ${SUL}"></button></div>`:''}
+      <div class="opt"><span class="lbl">Salvati ${SUL}<span class="s" style="display:block;margin-top:2px">${nSize(mine.length,mine.reduce((s,t)=>s+(t.size||0),0))}</span></span></div>
       ${pers===false?`<button class="opt" id="persist"><span class="lbl">Proteggi i brani dalla pulizia automatica</span></button>`:pers?`<div class="opt"><span class="lbl">Protetti dalla pulizia automatica</span><span aria-hidden="true">✓</span></div>`:''}
       ${mine.length?`<button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal telefono</span></button>`:''}</div>`]};
   const[title,up,body]=P[page],home=page==='main';
@@ -1808,7 +1814,7 @@ if(IOS)['gdUpIn','upIn','fileIn'].forEach(id=>$(id).setAttribute('accept','.wav,
 /* il tocco sulla riga sceglie i brani, l'iconcina a destra una cartella intera: l'iPhone non ha una finestra sola per file e cartelle */
 function addSheet(){const G=gdPriv(),D=dbxShared(),F=dirOK();const row=(id,dir,ic,l)=>`<div class="opt duo"><label for="${id}" role="button">${ic}<span class="lbl">${l}</span></label>${F?`<label class="dirb" for="${dir}" role="button" aria-label="${l}: cartella intera">${ICON.folder}</label>`:''}</div>`;
   openSheet(`<h2 class="sh-title">Aggiungi brani</h2>
-    <div class="opts">${G?row('gdUpIn','gdDirIn',ICON.cloud,'Google Drive'):''}${D?row('upIn','upDirIn',ICON.cloud,'Dropbox'):''}${row('fileIn','fileDirIn',ICON.file,IOS?'Questo telefono':'Questo dispositivo')}</div>
+    <div class="opts">${G?row('gdUpIn','gdDirIn',ICON.cloud,'Google Drive'):''}${D?row('upIn','upDirIn',ICON.cloud,'Dropbox'):''}${row('fileIn','fileDirIn',ICON.file,PAD?'Questo iPad':IOS?'Questo telefono':'Questo dispositivo')}</div>
     <div class="opts">${GD_KEY?`<button class="opt" id="addGd">${SET.gdRoot?SETI.upd:ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span></button>`:''}${DBX_KEY?`<button class="opt" id="addDbx">${dbxOn()&&SET.dbxFolders.length?SETI.upd:ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span></button>`:''}</div>`,
   el=>{mountPickers(el);const gb=el.querySelector('#addGd');if(gb)gb.onclick=()=>{closeSheet();if(SET.gdRoot)gdSync(true);else setTimeout(gdConnectSheet,SHEET_GAP)};const d=el.querySelector('#addDbx');if(d)d.onclick=()=>{closeSheet();if(!dbxOn())dbxConnect(false);else if(!SET.dbxFolders.length)setTimeout(()=>dbxFolderSheet(''),SHEET_GAP);else dbxSync(true)}})}
 /* file scelti: con una cartella intera si dice prima quanti brani ci sono dentro, così una cartella sbagliata non parte da sola */
@@ -2466,8 +2472,8 @@ async function dbxDetails(list){const q=list.filter(t=>t.src!=='gd'&&/^wav/.test
   const work=async()=>{while(i<q.length){const t=q[i++];try{const w=await parseWav(remoteBlob(t));if(w&&S.byId.has(t.id)){t.duration=w.duration;t.info={fmt:'WAV',bits:w.bits,rate:w.rate,ch:w.ch,float:w.tag===3,lossless:true};await saveTrack(t)}}catch(e){}}};
   await Promise.all([work(),work(),work()]);if(q.length)render()}
 let keepBusy=false;
-async function dbxKeep(t,quiet){if(t.offline)return true;if(!quiet)toast('Scarico "'+t.name+'"…',8000,{k:'load',a:t.name,s:'Scarico sul telefono'});
-  try{const b=await cloudBlob(t);const ok=await idb.put('blobs',b,t.id);if(!ok){toast('Spazio pieno: non riesco a salvarlo sul telefono');return false}
+async function dbxKeep(t,quiet){if(t.offline)return true;if(!quiet)toast('Scarico "'+t.name+'"…',8000,{k:'load',a:t.name,s:'Scarico '+SUL});
+  try{const b=await cloudBlob(t);const ok=await idb.put('blobs',b,t.id);if(!ok){toast('Spazio pieno: non riesco a salvarlo '+SUL);return false}
     t.offline=true;await saveTrack(t);render();if(t.id===S.curId)updateNow();if(!quiet)toast('Scaricato: ora si sente anche senza internet',2400,{t,a:t.name,s:'Ora si sente anche senza internet'});return true}
   catch(e){if(!quiet)toast('Download non riuscito: controlla la connessione');return false}}
 async function dbxUnkeep(t,quiet){await idb.del('blobs',t.id);t.offline=false;await saveTrack(t);if(urls[t.id]&&t.id!==S.curId){URL.revokeObjectURL(urls[t.id]);delete urls[t.id]}render();if(t.id===S.curId)updateNow();if(!quiet)toast('Tolto dal telefono: resta su '+cloudName(t))}
@@ -2780,10 +2786,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=138;
+const APP_NUM=139;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226131656';
+const APP_VER='20261226140351';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2890,7 +2896,7 @@ var tabStop=()=>{},tabEdge=()=>false;
   const clean=()=>{cancelAnimationFrame(raf);raf=0;P.style.transition=P.style.transform=P.style.willChange='';SG.classList.remove('drag');SG.style.removeProperty('--sd');SG.style.removeProperty('--se');A.classList.remove('off');TT.forEach(e=>{e.style.transition=e.style.webkitTextFillColor=''});tabDrag=gest=false};
   const done=(q,go)=>{clearTimeout(q.t);fin=null;clean();
     if(go){if(q.y0>q.yc+2)pos[S.tab]={y:q.y0,sig:sig(S.visible)};else delete pos[S.tab];
-      W.style.minHeight=q.target>0?Math.ceil(q.target+innerHeight-W.offsetTop)+'px':'';S.nav=[];S.tab=q.k;S.folder=S.pl=null;tabQuiet=true;try{render()}finally{tabQuiet=false}
+      W.style.minHeight=q.target>0?Math.ceil(q.target+innerHeight-(document.documentElement.scrollHeight-W.offsetHeight))+'px':'';S.nav=[];S.tab=q.k;S.folder=S.pl=null;tabQuiet=true;try{render()}finally{tabQuiet=false}
       if(Math.abs(window.scrollY-q.target)>.5)window.scrollTo(0,q.target)}
     else{SG.style.setProperty('--i',Math.max(0,tabsOn().indexOf(S.tab)));if(TABS[S.tab])title(S.tab,1);document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)))}
     if(q.el)q.el.remove()};
