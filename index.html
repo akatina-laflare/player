@@ -505,6 +505,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .nt-i.art svg{width:20px;height:20px}
 .nt-x{min-width:0;line-height:1.24}.nt-x b,.nt-x span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.nt-x b{font-size:14.5px;font-weight:650;letter-spacing:-.01em}.nt-x span{font-size:12.5px;color:var(--muted);margin-top:1px}.nt-x span:empty{display:none}.nt-x.one b{-webkit-line-clamp:1}
 .prog{background:var(--n-bg);box-shadow:var(--n-sh);border-radius:22px;padding:13px 16px;font-size:14px}
+/* icone delle Impostazioni tutte uguali, così le scritte partono dalla stessa riga */
+.sheet.set .opt>svg:first-child{width:20px;height:20px}
 @media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter{animation:none}.toast,.toast.show{transition:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
 </style>
 
@@ -1689,7 +1691,7 @@ const stor={est:'',pers:null,ok:false};
 async function storInfo(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();stor.est=`${fmtSize(e.usage||0)} usati${e.quota?' su circa '+fmtSize(e.quota)+' disponibili':''}`}}catch(e){}
   try{stor.pers=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}stor.ok=true}
 setTimeout(storInfo,2500);
-/* prima pagina corta, il resto in sottomenu. Dentro si torna indietro con la freccia o scorrendo dal bordo; page: main, svc (Dropbox e Drive), look, tabs, mem */
+/* prima pagina corta, il resto in sottomenu. Dentro si torna indietro con la freccia o scorrendo dal bordo; page: main, sync (Dropbox e Drive), look, tabs, mem */
 const _svg=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const SETI={sync:_svg('<path d="M4 9.500h13.500M14 5.500l4 4-4 4M20 15.500H6.500M10 11.500l-4 4 4 4"/>'),look:_svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),mem:_svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6.5M9.5 11 12 13.5 14.5 11M10.5 18h3"/>'),dup:_svg('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>'),upd:_svg('<path d="M20 11.5a8 8 0 1 0-2.300 6.200M20 5.5v6h-6"/>'),go:_svg('<path d="m9 6 6 6-6 6"/>',18).replace('<svg','<svg class="set-go"'),back:_svg('<path d="m15 18-6-6 6-6"/>',24)};
 let setUp=null,setPage='main';
@@ -1700,16 +1702,15 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   const mine=own().filter(t=>!isCloud(t)||t.offline);
   const nDup=page==='main'?dupeCount():0;
   const go=(k,icon,label,hint,sub)=>`<button class="opt" data-go="${k}">${icon}<span class="lbl">${label}${sub?`<span class="s" style="display:block;margin-top:2px">${esc(sub)}</span>`:''}</span>${hint?`<span class="hint">${esc(hint)}</span>`:''}${SETI.go}</button>`;
-  const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot,svc=[onD&&'Dropbox',onG&&'Drive'].filter(Boolean).join(', ');
+  const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot;
   const P={
-  main:['Impostazioni',null,()=>`<div class="opts">${go('sync',SETI.sync,'Sincronizzazione',syncState().h)}${go('svc',ICON.cloud,'Servizi collegati',svc||'nessuno')}</div>
+  main:['Impostazioni',null,()=>`<div class="opts">${go('sync',SETI.sync,'Sincronizzazione',syncState().h)}</div>
     <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria del telefono',fmtSize(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
     <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=2" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
-  svc:['Servizi collegati','main',()=>`<div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>`],
-  sync:['Sincronizzazione','main',()=>`<div id="syncBox">${syncHTML()}</div>`],
-  dbx:['Dropbox','svc',()=>dbxSettingsHTML()],
-  gd:['Google Drive','svc',()=>(onG?'<p class="note" id="gdStatus">Controllo la connessione…</p>':'')+gdSettingsHTML()],
+  sync:['Sincronizzazione','main',()=>`<div id="syncBox">${syncHTML()}</div><div class="sec">Servizi collegati</div><div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>`],
+  dbx:['Dropbox','sync',()=>dbxSettingsHTML()],
+  gd:['Google Drive','sync',()=>(onG?'<p class="note" id="gdStatus">Controllo la connessione…</p>':'')+gdSettingsHTML()],
   look:['Aspetto','main',()=>`<div class="sec">Tema</div>
     ${seg('theme',[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']])}
     <div class="sec">Colore</div>
@@ -1790,7 +1791,7 @@ async function syncLoad(){try{const a=await idb.get('meta','sync:state');if(a&&a
 /* stato in parole semplici: h breve per la prima pagina delle Impostazioni, a titolo, b dettaglio, k icona */
 function syncState(){const d=SYNC.st.doc||{};let fav=0;for(const k in d.t||{})if(d.t[k].f)fav++;
   const pl=Object.values(d.pl||{}).filter(q=>!q.del).length,hh=SYNC.last?new Date(SYNC.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'',base=`${fav} ${fav===1?'preferito':'preferiti'}, ${pl} playlist`;
-  if(!syncHome())return{h:'Spenta',k:'warn',a:'Preferiti e playlist solo qui',b:'Collega Dropbox per averli su tutti i tuoi dispositivi',go:'dbx'};
+  if(!syncHome())return{h:'Spenta',k:'warn',a:'Preferiti e playlist solo qui',b:'Collega Dropbox per averli su tutti i tuoi dispositivi'};
   if(SYNC.off==='scope')return{h:'Da sistemare',k:'warn',a:'Preferiti e playlist solo qui',b:'A Dropbox serve un permesso in più',go:'scope'};
   if(SYNC.off)return{h:'Da sistemare',k:'warn',a:'Preferiti e playlist solo qui',b:'Dropbox è pieno o in sola lettura: libera spazio e riprova'};
   if(navigator.onLine===false)return{h:'Senza internet',k:'warn',a:'Senza internet',b:'Riprendo da solo appena torna'};
@@ -1800,7 +1801,7 @@ function syncState(){const d=SYNC.st.doc||{};let fav=0;for(const k in d.t||{})if
   return hh||SYNC.st.rev?{h:'Attiva',k:'ok',a:'Tutto sincronizzato',b:(hh?'Alle '+hh+' · ':'')+base}:{h:'Attiva',k:'ok',a:'Pronta',b:'Parte da sola al primo preferito o playlist'}}
 function syncHTML(busy){const x=busy?{k:'load',a:'Sincronizzo…',b:'Brani, preferiti e playlist'}:syncState();
   return`<div class="opts"><div class="opt"><span class="nt-i ${x.k}">${NT[x.k]}</span><span class="lbl">${esc(x.a)}<span class="s" style="display:block;margin-top:2px;white-space:normal">${esc(x.b)}</span></span></div>
-    ${x.go?`<button class="opt" id="syncFix"><span class="lbl acc">${x.go==='dbx'?'Collega Dropbox':'Vedi come fare'}</span></button>`:''}
+    ${x.go==='scope'?'<button class="opt" id="syncFix"><span class="lbl acc">Vedi come fare</span></button>':''}
     <button class="opt" id="syncNow"${busy?' disabled':''}><span class="lbl acc">Sincronizza adesso</span></button></div>`}
 /* un tasto solo per tutto: brani da Drive e Dropbox, preferiti, playlist, nomi, copertine */
 let syncAllOn=false;
@@ -1812,7 +1813,7 @@ async function syncAll(){if(syncAllOn)return;syncAllOn=true;syncShow();const t0=
   catch(e){SYNC.err=String(e&&e.message||e).slice(0,70)}finally{syncAllOn=false;syncShow()}}
 function syncShow(){const b=$('syncBox');if(!b)return;b.innerHTML=syncHTML(syncAllOn);syncMount(b)}
 function syncMount(el){const n=el.querySelector('#syncNow'),f=el.querySelector('#syncFix');if(n)n.onclick=syncAll;
-  if(f)f.onclick=()=>{if(SYNC.off==='scope'){closeSheet();setTimeout(dbxScopeSheet,SHEET_GAP)}else settingsSheet('dbx',1)}
+  if(f)f.onclick=()=>{closeSheet();setTimeout(dbxScopeSheet,SHEET_GAP)};
   if(syncAllOn&&n&&!n.disabled)syncShow()}
 const syncKeep=slot=>idb.put('meta',{doc:slot.doc,rev:slot.rev,hash:slot.hash},slot===SYNC.st?'sync:state':'sync:covers');
 const nameTs=t=>t.nameAt||(t.name!==clean(t.file)?1:0);
@@ -2707,10 +2708,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=130;
+const APP_NUM=131;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226084624';
+const APP_VER='20261226090202';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
