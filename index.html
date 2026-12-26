@@ -1720,7 +1720,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   tabs:['Schede e cartelle','main',()=>`<div class="sec">Schede in alto</div>
     <div class="opts" id="tabSet"></div>
     <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>
-    ${onG?`<div class="sec">Cartelle</div><div class="opts"><div class="opt"><span class="lbl">Cartelle per anno<span class="s" style="display:block;margin-top:2px;white-space:normal">Per i brani di Drive. LA FLARE, Scartati e Da riprendere restano come sono</span></span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per anno"></button></div></div>`:''}`],
+    ${onG?`<div class="sec">Cartelle</div><div class="opts"><div class="opt"><span class="lbl">Cartelle per anno</span><button class="toggle" role="switch" id="tgSea" aria-checked="${seasonsOn()}" aria-label="Cartelle per anno"></button></div></div>`:''}`],
   mem:['Memoria del telefono','main',()=>`<div class="sec">Brani pronti</div>
     <div class="segs" id="cacheSeg">${CACHE_OPTS.map(([v,l])=>`<button data-mb="${v}" aria-pressed="${(SET.cacheMB==null?1024:SET.cacheMB)===v}">${l}</button>`).join('')}</div>
     <div class="opts"><div class="opt"><span class="lbl">Occupati adesso<span class="s" style="display:block;margin-top:2px">${Object.keys(cacheIdx).length} brani · ${fmtSize(cacheUsed())}</span></span>${Object.keys(cacheIdx).length?'<button class="acc" id="cacheClr" style="font-size:15px">Svuota</button>':''}</div></div>
@@ -2690,10 +2690,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=127;
+const APP_NUM=128;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226082905';
+const APP_VER='20261226083256';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
