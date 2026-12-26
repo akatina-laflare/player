@@ -486,6 +486,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 /* niente rimbalzo di iOS in cima: si sommava al dito che abbassa il brano */
 .np-in{overscroll-behavior-y:none}
 /* Jam spenta */ #navJam,#jamBtn,#jamNp,#jamPill{display:none!important}
+/* titolo al centro dello schermo, non dello spazio che avanza accanto ai pulsanti; solo se è troppo lungo si sposta e si accorcia */
+.nav-in{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr);align-items:center;column-gap:8px}
+.nav-in>.ib{grid-column:1;justify-self:start}.nav-in>.nav-t{grid-column:2;min-width:0;padding:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav-in>.top-btns{grid-column:3;justify-self:end}.nav-in>*{grid-row:1}
 /* sul bianco pieno la fascia delle schede ha bisogno di un grigio leggero */
 :root:not([data-theme=dark]) .seg{background:rgba(118,118,128,.12)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg{background:var(--lg-bg2)}}
@@ -2652,10 +2655,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=123;
+const APP_NUM=124;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261225194823';
+const APP_VER='20261226075315';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
