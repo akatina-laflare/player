@@ -1568,11 +1568,15 @@ function parkInputs(){['fileIn','dirIn','coverIn','upIn','gdUpIn'].forEach(id=>{
 function mountPickers(el){el.querySelectorAll('label[for]').forEach(l=>{const i=$(l.getAttribute('for'));if(!i)return;l.classList.add('pick');i.className='';l.appendChild(i)})}
 function closeSheet(ms){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},(typeof ms==='number'?ms:300)+20);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
 $('scrim').onclick=closeSheet;
-/* con un foglio o il brano aperto, se lì non c'è niente da scorrere l'iPhone farebbe scorrere la pagina dietro: la tengo ferma */
-['sheet','scrim','np'].forEach(id=>{const el=$(id);let x=0,y=0,free=true;
-  const scrolls=n=>{for(;n&&n.nodeType===1;n=n.parentElement){if(n.matches('input,textarea,select'))return true;if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return true;if(n===el)break}return false};
-  el.addEventListener('touchstart',e=>{const t=e.touches[0],f=document.activeElement;x=t.clientX;y=t.clientY;free=e.touches.length>1||scrolls(e.target)||!!(f&&el.contains(f)&&f.matches('input,textarea'))},{passive:true});
-  el.addEventListener('touchmove',e=>{if(free||!e.cancelable)return;const t=e.touches[0];if(Math.abs(t.clientY-y)>=Math.abs(t.clientX-x))e.preventDefault()},{passive:false})});
+/* con un foglio o il brano aperto, se lì non c'è niente da scorrere l'iPhone farebbe scorrere la pagina dietro: la tengo ferma.
+   Si ascolta dalla finestra, prima di tutti: il gesto dal bordo sinistro si tiene il tocco e altrimenti da lì la pagina si muoveva.
+   Attivo solo con qualcosa di aperto, così la Libreria scorre senza aspettare questo codice */
+(()=>{const sh=$('sheet'),np=$('np'),TXT='textarea,input:not([type=file]):not([type=date]):not([type=range])';let x=0,y=0,free=true,on=false;
+  const scrolls=(n,el)=>{for(;n&&n.nodeType===1;n=n.parentElement){if(n.matches('input:not([type=file]),textarea,select'))return true;/* i selettori di file coprono le righe del + e dei menu: lì niente eccezioni */if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return true;if(n===el)break}return false};
+  const start=e=>{const el=e.target.closest&&e.target.closest('#sheet,#scrim,#np');if(!el){free=true;return}const t=e.touches[0],f=document.activeElement;x=t.clientX;y=t.clientY;free=e.touches.length>1||scrolls(e.target,el)||!!(f&&el.contains(f)&&f.matches(TXT))};
+  const move=e=>{if(free||!e.cancelable)return;const t=e.touches[0];if(Math.abs(t.clientY-y)>=Math.abs(t.clientX-x))e.preventDefault()};
+  const set=()=>{const v=sh.classList.contains('show')||np.classList.contains('open');if(v===on)return;on=v;free=true;const f=v?'addEventListener':'removeEventListener';window[f]('touchstart',start,{capture:true,passive:true});window[f]('touchmove',move,{capture:true,passive:false})};
+  const o=new MutationObserver(set);[sh,np].forEach(n=>o.observe(n,{attributes:true,attributeFilter:['class']}));set()})();
 /* trascina il foglio verso il basso per chiuderlo: segue il dito senza far scorrere la pagina dietro,
    si chiude anche con un colpo veloce e torna su con una molla se lo lasci a metà */
 (()=>{const sh=$('sheet'),sc=$('scrim');let st=null,raf=0;
@@ -1749,7 +1753,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
 
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function addSheet(){const dirOK=!IOS&&('webkitdirectory'in document.createElement('input'));
-  openSheet(`<h2 class="sh-title">Aggiungi brani</h2>${GD_KEY?`<div class="opts"><button class="opt" id="addGd">${ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span><span class="hint">${SET.gdRoot?esc(SET.gdRoot.name):'automatico'}</span></button></div>`:''}${DBX_KEY?`<div class="opts"><button class="opt" id="addDbx">${ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span><span class="hint">${!dbxOn()?'automatico':SET.dbxFolders.length===1?esc(SET.dbxFolders[0].name):SET.dbxFolders.length?SET.dbxFolders.length+' cartelle':''}</span></button></div>`:''}${gdPriv()||dbxShared()?`<div class="opts">${gdPriv()?`<label class="opt" for="gdUpIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani su Google Drive</span><span class="hint">solo tuoi</span></label>`:''}${dbxShared()?`<label class="opt" for="upIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani su Dropbox</span><span class="hint">arrivano a tutti</span></label>`:''}</div>`:''}<div class="opts">
+  openSheet(`<h2 class="sh-title">Aggiungi brani</h2><div class="opts">${GD_KEY?`<button class="opt" id="addGd">${ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span><span class="hint">${SET.gdRoot?esc(SET.gdRoot.name):'automatico'}</span></button>`:''}${DBX_KEY?`<button class="opt" id="addDbx">${ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span><span class="hint">${!dbxOn()?'automatico':SET.dbxFolders.length===1?esc(SET.dbxFolders[0].name):SET.dbxFolders.length?SET.dbxFolders.length+' cartelle':''}</span></button>`:''}</div>${gdPriv()||dbxShared()?`<div class="opts">${gdPriv()?`<label class="opt" for="gdUpIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani su Google Drive</span><span class="hint">solo tuoi</span></label>`:''}${dbxShared()?`<label class="opt" for="upIn" role="button">${ICON.file}<span class="lbl">Aggiungi brani su Dropbox</span><span class="hint">arrivano a tutti</span></label>`:''}</div>`:''}<div class="opts">
     ${dirOK?`<label class="opt" for="dirIn" role="button">${ICON.folder}<span class="lbl">Scegli una cartella</span><span class="hint">${dbxShared()||gdPriv()?'solo qui':'importa tutto'}</span></label>`:''}
     <label class="opt" for="fileIn" role="button">${ICON.file}<span class="lbl">${dbxShared()||gdPriv()?'Aggiungi solo qui':'Scegli i brani'}</span><span class="hint">${IOS?'solo su questo telefono':'solo su questo dispositivo'}</span></label></div>
     <p class="note">${dbxShared()?'Su Dropbox compaiono da soli su tutti i tuoi dispositivi e anche a chi condivide la cartella. ':''}I WAV vengono convertiti in AAC da soli. ${IOS?'Nel selettore apri la cartella dei tuoi bounce, tocca <b>Seleziona</b> in alto e poi <b>Seleziona tutto</b>: entrano tutti insieme, WAV compresi.':'Con "Scegli una cartella" entrano tutti i brani, anche quelli nelle sottocartelle. Puoi anche trascinare la cartella dentro la pagina.'} I brani già presenti vengono saltati.</p>`,
@@ -2706,10 +2710,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=132;
+const APP_NUM=133;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226090845';
+const APP_VER='20261226092113';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
