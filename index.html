@@ -505,6 +505,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .nt-i.art svg{width:20px;height:20px}
 .nt-x{min-width:0;line-height:1.24}.nt-x b,.nt-x span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.nt-x b{font-size:14.5px;font-weight:650;letter-spacing:-.01em}.nt-x span{font-size:12.5px;color:var(--muted);margin-top:1px}.nt-x span:empty{display:none}.nt-x.one b{-webkit-line-clamp:1}
 .prog{background:var(--n-bg);box-shadow:var(--n-sh);border-radius:22px;padding:13px 16px;font-size:14px}
+/* riga con due tocchi: brani e, a destra, cartella intera */
+.opt.duo{padding:0;gap:0}.duo>label{position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;flex:1;min-width:0;cursor:pointer}.duo>.dirb{flex:none;justify-content:center;width:56px;padding:13px 0;color:var(--accent)}.duo>.dirb::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line)}
+.duo>label>svg{color:var(--accent)}.duo>label:active{opacity:.55}
 /* icone delle Impostazioni tutte uguali, così le scritte partono dalla stessa riga */
 .sheet.set .opt>svg:first-child{width:20px;height:20px}
 @media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter{animation:none}.toast,.toast.show{transition:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
@@ -568,6 +571,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 
 <input type="file" id="upIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="gdUpIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
+<input type="file" id="gdDirIn" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+<input type="file" id="upDirIn" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+<input type="file" id="fileDirIn" class="vh" webkitdirectory multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="fileIn" class="vh" accept="audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac" multiple tabindex="-1" aria-hidden="true">
 <input type="file" id="coverIn" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
 
@@ -1563,7 +1569,7 @@ const SHEET_GAP=255;let sheetClose=null,sheetGen=0;/* cambia a ogni apertura e c
 function openSheet(html,mount){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');setUp=null;sh.classList.remove('set');$('sheetIn').classList.remove('nav');parkInputs();$('sheetIn').innerHTML='<div class="grab"></div>'+html;sh.hidden=sc.hidden=false;if(!sh.classList.contains('show'))sh.scrollTop=0;/* un foglio nuovo parte dall'alto, non da dove si era fermato quello prima */
   requestAnimationFrame(()=>{if(g!==sheetGen)return;sh.classList.add('show');sc.classList.add('show')});if(mount)mount($('sheetIn'));
   const f=$('sheetIn').querySelector('input.field');if(f)setTimeout(()=>f.focus(),250)}
-function parkInputs(){['fileIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
+function parkInputs(){['gdDirIn','upDirIn','fileDirIn','fileIn','coverIn','upIn','gdUpIn'].forEach(id=>{const i=$(id);if(i&&i.parentNode!==document.body){i.className='vh';document.body.appendChild(i)}})}
 function mountPickers(el){el.querySelectorAll('label[for]').forEach(l=>{const i=$(l.getAttribute('for'));if(!i)return;l.classList.add('pick');i.className='';l.appendChild(i)})}
 function closeSheet(ms){const g=++sheetGen;const sh=$('sheet'),sc=$('scrim');sh.classList.remove('show');sc.classList.remove('show');setTimeout(()=>{if(g===sheetGen){sh.hidden=sc.hidden=true;parkInputs();$('sheetIn').innerHTML=''}},(typeof ms==='number'?ms:300)+20);if(sheetClose){const f=sheetClose;sheetClose=null;f()}}
 $('scrim').onclick=closeSheet;
@@ -1753,14 +1759,14 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* scelta di una cartella intera: computer, e iPhone dal 18.4 (shape() è arrivata nella stessa versione; l'app dalla schermata Home non dice il numero di Safari) */
 const dirOK=()=>'webkitdirectory'in document.createElement('input')&&(!IOS||(window.CSS&&CSS.supports('clip-path','shape(from 0px 0px, line to 1px 1px)')));
-const PICK=['gdUpIn','upIn','fileIn'],AUD_ACC='audio/*,.wav,.aif,.aiff,.m4a,.mp3,.flac';
-function pickMode(dir){PICK.forEach(id=>{const i=$(id);i.webkitdirectory=!!dir;if(dir)i.removeAttribute('accept');else i.setAttribute('accept',AUD_ACC)})}
-function addSheet(){const G=gdPriv(),D=dbxShared();pickMode(false);const row=(id,ic,l,h)=>`<label class="opt" for="${id}" role="button">${ic}<span class="lbl">${l}</span><span class="hint">${h}</span></label>`;
-  openSheet(`<h2 class="sh-title">Aggiungi brani</h2>${dirOK()?'<div class="segs" id="addWhat"><button data-v="" aria-pressed="true">Brani</button><button data-v="1" aria-pressed="false">Cartella intera</button></div>':''}
-    <div class="opts">${G?row('gdUpIn',ICON.cloud,'Su Google Drive','solo tuoi'):''}${D?row('upIn',ICON.cloud,'Su Dropbox','arrivano a tutti'):''}${row('fileIn',ICON.file,G||D?'Solo qui':'Scegli',IOS?'su questo telefono':'su questo dispositivo')}</div>
+/* su iPhone niente "audio/*": Safari lo scambia per video e prima dei file apre un menu con Libreria foto e Registra video */
+if(IOS)['gdUpIn','upIn','fileIn'].forEach(id=>$(id).setAttribute('accept','.wav,.aif,.aiff,.m4a,.mp3,.flac,.aac'));
+/* il tocco sulla riga sceglie i brani, l'iconcina a destra una cartella intera: l'iPhone non ha una finestra sola per file e cartelle */
+function addSheet(){const G=gdPriv(),D=dbxShared(),F=dirOK();const row=(id,dir,ic,l,h)=>`<div class="opt duo"><label for="${id}" role="button">${ic}<span class="lbl">${l}</span><span class="hint">${h}</span></label>${F?`<label class="dirb" for="${dir}" role="button" aria-label="${l}: cartella intera">${ICON.folder}</label>`:''}</div>`;
+  openSheet(`<h2 class="sh-title">Aggiungi brani</h2>
+    <div class="opts">${G?row('gdUpIn','gdDirIn',ICON.cloud,'Su Google Drive','solo tuoi'):''}${D?row('upIn','upDirIn',ICON.cloud,'Su Dropbox','arrivano a tutti'):''}${row('fileIn','fileDirIn',ICON.file,G||D?'Solo qui':'Scegli',IOS?'su questo telefono':'su questo dispositivo')}</div>
     <div class="opts">${GD_KEY?`<button class="opt" id="addGd">${SET.gdRoot?SETI.upd:ICON.cloud}<span class="lbl">${SET.gdRoot?'Aggiorna da Google Drive':'Cartella Google Drive'}</span><span class="hint">${SET.gdRoot?'':'automatico'}</span></button>`:''}${DBX_KEY?`<button class="opt" id="addDbx">${dbxOn()&&SET.dbxFolders.length?SETI.upd:ICON.cloud}<span class="lbl">${!dbxOn()?'Collega Dropbox':!SET.dbxFolders.length?'Scegli la cartella Dropbox':'Aggiorna da Dropbox'}</span><span class="hint">${dbxOn()?'':'automatico'}</span></button>`:''}</div>`,
-  el=>{mountPickers(el);el.querySelectorAll('#addWhat button').forEach(b=>b.onclick=()=>{pickMode(!!b.dataset.v);el.querySelectorAll('#addWhat button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
-    const gb=el.querySelector('#addGd');if(gb)gb.onclick=()=>{closeSheet();if(SET.gdRoot)gdSync(true);else setTimeout(gdConnectSheet,SHEET_GAP)};const d=el.querySelector('#addDbx');if(d)d.onclick=()=>{closeSheet();if(!dbxOn())dbxConnect(false);else if(!SET.dbxFolders.length)setTimeout(()=>dbxFolderSheet(''),SHEET_GAP);else dbxSync(true)}})}
+  el=>{mountPickers(el);const gb=el.querySelector('#addGd');if(gb)gb.onclick=()=>{closeSheet();if(SET.gdRoot)gdSync(true);else setTimeout(gdConnectSheet,SHEET_GAP)};const d=el.querySelector('#addDbx');if(d)d.onclick=()=>{closeSheet();if(!dbxOn())dbxConnect(false);else if(!SET.dbxFolders.length)setTimeout(()=>dbxFolderSheet(''),SHEET_GAP);else dbxSync(true)}})}
 /* file scelti: con una cartella intera si dice prima quanti brani ci sono dentro, così una cartella sbagliata non parte da sola */
 function picked(e,where,go){if(!$('sheet').hidden)closeSheet();const l=fromInput(e.target.files||[]),dir=l.some(x=>x.path.includes('/'));e.target.value='';const aud=l.filter(x=>isAudio(x.file));
   if(!l.length){toast(e.target.webkitdirectory?'La cartella è vuota':'Nessun file selezionato');return}
@@ -2699,7 +2705,7 @@ $('playAll').onclick=()=>{if(!S.visible.length)return;if(S.shuffle){S.shuffle=fa
 $('shufAll').onclick=()=>{if(!S.visible.length)return;S.shuffle=true;syncModes();startContext(S.visible,S.visible[Math.floor(Math.random()*S.visible.length)],$('h1').textContent)};
 $('addBtn').onclick=addSheet;$('setBtn').onclick=settingsSheet;
 const fromInput=files=>[...files].map(f=>({file:f,path:f.webkitRelativePath||f.name}));
-$('fileIn').addEventListener('change',e=>picked(e,'',importEntries));
+['fileIn','fileDirIn'].forEach(id=>$(id).addEventListener('change',e=>picked(e,'',importEntries)));
 $('miniPlay').onclick=$('play').onclick=toggle;$('miniNext').onclick=$('next').onclick=()=>next(false);$('prev').onclick=$('miniPrev').onclick=prev;
 $('openNp').onclick=openNp;$('closeNp').onclick=closeNp;document.querySelector('#npMain > .grab').addEventListener('click',closeNp);$('queueBtn').onclick=queueSheet;
 $('npFav').onclick=()=>{const t=S.byId.get(S.curId);if(t)setFav(t,!t.fav)};
@@ -2723,10 +2729,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=134;
+const APP_NUM=135;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226093107';
+const APP_VER='20261226094345';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2773,8 +2779,8 @@ async function dbxUpload(f,list){if(uploading){toast('Sto già caricando, aspett
   else if(stop==='net')toast('Caricamento interrotto: controlla la connessione e riprova',4000);
   if(big)toast(`${big} file troppo grandi (oltre 150 MB): esportali in AAC o MP3`,4500);
   if(ok)dbxSync(true)}
-$('gdUpIn').addEventListener('change',e=>picked(e,'Google Drive',l=>gdUpload(l.map(x=>x.file))));
-$('upIn').addEventListener('change',e=>picked(e,'Dropbox',dbxUploadPick));
+['gdUpIn','gdDirIn'].forEach(id=>$(id).addEventListener('change',e=>picked(e,'Google Drive',l=>gdUpload(l.map(x=>x.file)))));
+['upIn','upDirIn'].forEach(id=>$(id).addEventListener('change',e=>picked(e,'Dropbox',dbxUploadPick)));
 
 /* scorri un brano verso destra per metterlo in coda (come su Spotify) */
 (()=>{const L=$('list');let st=null;
