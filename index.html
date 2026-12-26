@@ -1691,7 +1691,7 @@ async function storInfo(){try{if(navigator.storage&&navigator.storage.estimate){
 setTimeout(storInfo,2500);
 /* prima pagina corta, il resto in sottomenu. Dentro si torna indietro con la freccia o scorrendo dal bordo; page: main, svc (Dropbox e Drive), look, tabs, mem */
 const _svg=(d,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const SETI={look:_svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),mem:_svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6.5M9.5 11 12 13.5 14.5 11M10.5 18h3"/>'),dup:_svg('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>'),upd:_svg('<path d="M20 11.5a8 8 0 1 0-2.300 6.200M20 5.5v6h-6"/>'),go:_svg('<path d="m9 6 6 6-6 6"/>',18).replace('<svg','<svg class="set-go"'),back:_svg('<path d="m15 18-6-6 6-6"/>',24)};
+const SETI={sync:_svg('<path d="M4 9.500h13.500M14 5.500l4 4-4 4M20 15.500H6.500M10 11.500l-4 4 4 4"/>'),look:_svg('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),mem:_svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v6.5M9.5 11 12 13.5 14.5 11M10.5 18h3"/>'),dup:_svg('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5"/>'),upd:_svg('<path d="M20 11.5a8 8 0 1 0-2.300 6.200M20 5.5v6h-6"/>'),go:_svg('<path d="m9 6 6 6-6 6"/>',18).replace('<svg','<svg class="set-go"'),back:_svg('<path d="m15 18-6-6 6-6"/>',24)};
 let setUp=null,setPage='main';
 async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   /* il calcolo dello spazio può essere lento: uso l'ultimo risultato e intanto lo aggiorno */
@@ -1702,12 +1702,12 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   const go=(k,icon,label,hint,sub)=>`<button class="opt" data-go="${k}">${icon}<span class="lbl">${label}${sub?`<span class="s" style="display:block;margin-top:2px">${esc(sub)}</span>`:''}</span>${hint?`<span class="hint">${esc(hint)}</span>`:''}${SETI.go}</button>`;
   const nOf=k=>{const n=S.tracks.filter(t=>t.src===k).length;return n===1?'1 brano':n+' brani'},onD=dbxOn(),onG=!!SET.gdRoot,svc=[onD&&'Dropbox',onG&&'Drive'].filter(Boolean).join(', ');
   const P={
-  main:['Impostazioni',null,()=>`<div class="opts">${go('svc',ICON.cloud,'Servizi collegati',svc||'nessuno')}</div>
+  main:['Impostazioni',null,()=>`<div class="opts">${go('sync',SETI.sync,'Sincronizzazione',syncState().h)}${go('svc',ICON.cloud,'Servizi collegati',svc||'nessuno')}</div>
     <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria del telefono',fmtSize(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
     <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=2" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
-  svc:['Servizi collegati','main',()=>`<div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>
-    ${onG||SET.dbxFolders.length?`<div class="opts"><button class="opt" id="svcNow">${SETI.upd}<span class="lbl">Aggiorna ora</span></button></div><p class="note">Il player cerca da solo i brani nuovi ogni volta che lo apri. Usa "Aggiorna ora" se non vuoi aspettare.</p>`:''}`],
+  svc:['Servizi collegati','main',()=>`<div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>`],
+  sync:['Sincronizzazione','main',()=>`<div id="syncBox">${syncHTML()}</div>`],
   dbx:['Dropbox','svc',()=>dbxSettingsHTML()],
   gd:['Google Drive','svc',()=>(onG?'<p class="note" id="gdStatus">Controllo la connessione…</p>':'')+gdSettingsHTML()],
   look:['Aspetto','main',()=>`<div class="sec">Tema</div>
@@ -1735,7 +1735,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   el=>{const sh=$('sheet');sh.classList.add('set');setUp=up;setPage=page;if(dir){sh.scrollTop=0;el.style.setProperty('--sx',dir*26+'px');el.classList.remove('nav');void el.offsetWidth;el.classList.add('nav')}else el.classList.remove('nav');
     el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>settingsSheet(b.dataset.go,+b.dataset.dir||1));
     const on=(q,f)=>{const b=el.querySelector(q);if(b)b.onclick=f};
-    on('#svcNow',()=>{closeSheet();if(SET.gdRoot)gdSync(true);if(SET.dbxFolders.length)dbxSync(true)});
+    if(page==='sync')syncMount(el);
     on('#tgKeep',e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()});
     el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SET.accent=b.dataset.acc;saveSet();applySettings();el.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -1787,10 +1787,33 @@ function coverTouch(key){const o=cvAt();o[key]=Date.now();ls.set('sp-cvat',JSON.
 const hxGet=()=>jget('sp-hx',{});
 function syncDirty(cov){SYNC.dirty=true;ls.set('sp-sync-d','1');if(cov)SYNC.cdirty=true;clearTimeout(SYNC.timer);SYNC.timer=setTimeout(syncPush,2500)}
 async function syncLoad(){try{const a=await idb.get('meta','sync:state');if(a&&a.doc)Object.assign(SYNC.st,a);const b=await idb.get('meta','sync:covers');if(b&&b.doc)Object.assign(SYNC.cv,b)}catch(e){}}
-function syncStatus(){const d=SYNC.st.doc||{};let fav=0;for(const k in d.t||{})if(d.t[k].f)fav++;
-  const pl=Object.values(d.pl||{}).filter(q=>!q.del).length,hh=SYNC.last?new Date(SYNC.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
-  const base=`${fav} ${fav===1?'preferito':'preferiti'}, ${pl} playlist`;
-  if(SYNC.err)return'Problema: '+SYNC.err+' · '+base;if(SYNC.dirty||SYNC.cdirty)return'Modifiche da salvare · '+base;return(hh?'Aggiornata alle '+hh:SYNC.st.rev?'Aggiornata':'Non ancora eseguita')+' · '+base}
+/* stato in parole semplici: h breve per la prima pagina delle Impostazioni, a titolo, b dettaglio, k icona */
+function syncState(){const d=SYNC.st.doc||{};let fav=0;for(const k in d.t||{})if(d.t[k].f)fav++;
+  const pl=Object.values(d.pl||{}).filter(q=>!q.del).length,hh=SYNC.last?new Date(SYNC.last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'',base=`${fav} ${fav===1?'preferito':'preferiti'}, ${pl} playlist`;
+  if(!syncHome())return{h:'Spenta',k:'warn',a:'Preferiti e playlist solo qui',b:'Collega Dropbox per averli su tutti i tuoi dispositivi',go:'dbx'};
+  if(SYNC.off==='scope')return{h:'Da sistemare',k:'warn',a:'Preferiti e playlist solo qui',b:'A Dropbox serve un permesso in più',go:'scope'};
+  if(SYNC.off)return{h:'Da sistemare',k:'warn',a:'Preferiti e playlist solo qui',b:'Dropbox è pieno o in sola lettura: libera spazio e riprova'};
+  if(navigator.onLine===false)return{h:'Senza internet',k:'warn',a:'Senza internet',b:'Riprendo da solo appena torna'};
+  if(SYNC.err)return{h:'Da sistemare',k:'warn',a:'Dropbox non ha risposto',b:'Riprovo da solo tra poco ('+SYNC.err+')'};
+  if(gdLate||gdBad)return{h:'Da sistemare',k:'warn',a:'Google Drive non ha risposto',b:'I brani nuovi arriveranno più tardi. '+base+' a posto'};
+  if(SYNC.dirty||SYNC.cdirty)return{h:'In corso',k:'load',a:'Salvo le modifiche',b:base};
+  return hh||SYNC.st.rev?{h:'Attiva',k:'ok',a:'Tutto sincronizzato',b:(hh?'Alle '+hh+' · ':'')+base}:{h:'Attiva',k:'ok',a:'Pronta',b:'Parte da sola al primo preferito o playlist'}}
+function syncHTML(busy){const x=busy?{k:'load',a:'Sincronizzo…',b:'Brani, preferiti e playlist'}:syncState();
+  return`<div class="opts"><div class="opt"><span class="nt-i ${x.k}">${NT[x.k]}</span><span class="lbl">${esc(x.a)}<span class="s" style="display:block;margin-top:2px;white-space:normal">${esc(x.b)}</span></span></div>
+    ${x.go?`<button class="opt" id="syncFix"><span class="lbl acc">${x.go==='dbx'?'Collega Dropbox':'Vedi come fare'}</span></button>`:''}
+    <button class="opt" id="syncNow"${busy?' disabled':''}><span class="lbl acc">Sincronizza adesso</span></button></div>`}
+/* un tasto solo per tutto: brani da Drive e Dropbox, preferiti, playlist, nomi, copertine */
+let syncAllOn=false;
+let gdLate=false;/* ultimo giro: Drive non ha risposto */
+async function syncAll(){if(syncAllOn)return;syncAllOn=true;syncShow();const t0=Date.now();
+  try{SYNC.off=false;SYNC.err='';await Promise.race([Promise.allSettled([gdSync(false),dbxSync(false)]),new Promise(r=>setTimeout(r,45000))]);for(let i=0;gdSyncing&&i<80;i++)await new Promise(r=>setTimeout(r,250));gdLate=!!SET.gdRoot&&(+ls.get('sp-gd-last')||0)<t0-60000;
+    if(await syncCheck()){render();if(S.curId)updateNow()}
+    if(syncHome()){SYNC.dirty=SYNC.cdirty=true;for(let i=0;SYNC.busy&&i<40;i++)await new Promise(r=>setTimeout(r,250));await syncPush();if(!SYNC.off&&!SYNC.err&&!SYNC.dirty)SYNC.last=Date.now()}}
+  catch(e){SYNC.err=String(e&&e.message||e).slice(0,70)}finally{syncAllOn=false;syncShow()}}
+function syncShow(){const b=$('syncBox');if(!b)return;b.innerHTML=syncHTML(syncAllOn);syncMount(b)}
+function syncMount(el){const n=el.querySelector('#syncNow'),f=el.querySelector('#syncFix');if(n)n.onclick=syncAll;
+  if(f)f.onclick=()=>{if(SYNC.off==='scope'){closeSheet();setTimeout(dbxScopeSheet,SHEET_GAP)}else settingsSheet('dbx',1)}
+  if(syncAllOn&&n&&!n.disabled)syncShow()}
 const syncKeep=slot=>idb.put('meta',{doc:slot.doc,rev:slot.rev,hash:slot.hash},slot===SYNC.st?'sync:state':'sync:covers');
 const nameTs=t=>t.nameAt||(t.name!==clean(t.file)?1:0);
 /* stato locale sopra l'ultimo stato conosciuto: quello che qui è più recente vince, il resto resta com'è */
@@ -1851,7 +1874,7 @@ async function syncPut(ac,path,slot,build,apply,retry=true){const doc=build(),bo
 async function syncPush(){clearTimeout(SYNC.timer);const h=syncHome();if(!h||SYNC.off)return;if(SYNC.busy){SYNC.timer=setTimeout(syncPush,1500);return}SYNC.busy=true;
   try{if(SYNC.dirty){SYNC.dirty=false;if(await syncPut(h.ac,syncPath(h),SYNC.st,syncBuild,syncApply))ls.del('sp-sync-d');else SYNC.dirty=!SYNC.off}
     if(SYNC.cdirty){SYNC.cdirty=false;if(!(await syncPut(h.ac,syncPath(h,'cover'),SYNC.cv,coverBuild,coverApply)))SYNC.cdirty=!SYNC.off}}
-  catch(e){SYNC.err='salvataggio '+String(e&&e.message||e).slice(0,70);SYNC.dirty=true}finally{SYNC.busy=false}
+  catch(e){SYNC.err='salvataggio '+String(e&&e.message||e).slice(0,70);SYNC.dirty=true}finally{SYNC.busy=false;if(!syncAllOn)setTimeout(syncShow,0)}
   if(!SYNC.off&&(SYNC.dirty||SYNC.cdirty)){SYNC.fail=Math.min(SYNC.fail+1,5);clearTimeout(SYNC.timer);SYNC.timer=setTimeout(syncPush,Math.min(60000,2500*2**SYNC.fail))}else SYNC.fail=0}
 /* controllo del file personale su Dropbox: se è cambiato lo scarico e lo unisco ai dati di questo dispositivo.
    Gira a ogni aggiornamento da Dropbox e ogni 30 secondi mentre il player è aperto. */
@@ -2172,7 +2195,7 @@ async function gdSync(manual){if(!GD_KEY||!SET.gdRoot||gdSyncing)return;gdSyncin
     const byF={};imgs.forEach(x=>{const f=folderOf(x);(byF[f]=byF[f]||[]).push(x)});
     for(const[f,list]of Object.entries(byF)){const pick=list.find(x=>/^(cover|folder|artwork|front|copertina|album)\b/i.test(x.name))||list[0];const h=pick.md5Checksum||pick.modifiedTime;
       if(S.covers[f]&&ls.get('sp-cvh:'+f)===h)continue;try{const d=await imgToData(await gdBlob({gdId:pick.id,gdLink:pick.url}));if(d){S.covers[f]=d;await idb.put('meta',d,'cover:'+f);ls.set('sp-cvh:'+f,h)}}catch(e){}}
-    gdBad=false;ls.set('sp-gd-last',String(Date.now()));render();if(S.curId)updateNow();
+    gdBad=gdLate=false;ls.set('sp-gd-last',String(Date.now()));render();if(S.curId)updateNow();
     const parts=[];if(added)parts.push(added===1?'1 brano nuovo':`${added} brani nuovi`);if(updated)parts.push(updated===1?'1 aggiornato':`${updated} aggiornati`);if(gone.length)parts.push(`${gone.length} tolti`);
     if(parts.length)toastNews(parts,fresh,'Google Drive');else if(manual)toast(aud.length?'Tutto aggiornato: Google Drive':`Nella cartella "${SET.gdRoot.name}" non ci sono ancora brani`,3200);
     dbxDetails(fresh);if(SET.dbxKeep)dbxKeepAll();if(SET.autoDedupe!==false)setTimeout(()=>dedupe(true).then(n=>{if(n)toast(n===1?'1 doppione nascosto':`${n} doppioni nascosti`)}),1200)}
@@ -2256,9 +2279,7 @@ function dbxSettingsHTML(){if(!DBX_KEY)return'<p class="note">Dropbox non è anc
       ${a.refresh?`<button class="opt" data-addf="${ai}"><span class="lbl acc">+ Aggiungi cartella</span></button>`:''}
       <button class="opt danger" data-off="${ai}"><span class="lbl">Scollega questo account</span></button></div>`}).join('');
   return blocks+`<div class="opts">
-    <button class="opt" id="dbxMore">${ICON.cloud}<span class="lbl">Collega un altro account Dropbox</span></button>
-    ${!SYNC.off&&syncHome()?`<div class="opt"><span class="lbl">Sincronizzazione<span class="s" id="syncSt" style="display:block;margin-top:2px;white-space:normal">${esc(syncStatus())}</span></span><button class="acc" id="syncNow" style="font-size:15px">Sincronizza</button></div>`:''}
-    ${SYNC.off?`<button class="opt" id="syncFix"><span class="lbl">Preferiti e playlist restano solo su questo dispositivo<span class="s" style="display:block;margin-top:2px;white-space:normal">${SYNC.off==='scope'?'Serve un permesso in più su Dropbox: tocca per vedere come':'La cartella Dropbox è in sola lettura o piena'}</span></span></button>`:''}</div>
+    <button class="opt" id="dbxMore">${ICON.cloud}<span class="lbl">Collega un altro account Dropbox</span></button></div>
     <p class="note">I brani di tutte le cartelle e di tutti gli account finiscono nella stessa libreria.</p>`}
 async function dbxRemoveFolder(f){SET.dbxFolders=SET.dbxFolders.filter(x=>x!==f);saveSet();const k=fkey(f);
   const left=SET.dbxFolders.some(x=>x.acct===f.acct);
@@ -2271,8 +2292,6 @@ function dbxSettingsMount(el){const g=k=>el.querySelector(k);
   el.querySelectorAll('[data-rmf]').forEach(b=>b.onclick=async()=>{const f=SET.dbxFolders[+b.dataset.rmf];if(!f)return;
     if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Sicuro?';return}
     closeSheet();await dbxRemoveFolder(f);toast(`Cartella "${f.name}" tolta dal player`)});
-  if(g('#syncNow'))g('#syncNow').onclick=async e=>{const b=e.currentTarget,st=g('#syncSt');b.disabled=true;st.textContent='Sincronizzo…';await syncCheck();SYNC.dirty=true;await syncPush();render();if(S.curId)updateNow();if(st.isConnected)st.textContent=syncStatus();b.disabled=false};
-  if(g('#syncFix'))g('#syncFix').onclick=()=>{if(SYNC.off==='scope'){closeSheet();setTimeout(dbxScopeSheet,SHEET_GAP)}};
   el.querySelectorAll('[data-off]').forEach(off=>off.onclick=async()=>{const ac=accts[+off.dataset.off];if(!ac)return;
     if(!off.dataset.armed){off.dataset.armed='1';off.querySelector('.lbl').textContent='Tocca di nuovo: i brani di questo account spariscono dal player';return}
     closeSheet();if(ac.refresh){try{await dbxFetch(ac,'https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST'})}catch(e){}}
@@ -2688,10 +2707,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=129;
+const APP_NUM=130;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226083850';
+const APP_VER='20261226084624';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
