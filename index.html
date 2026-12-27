@@ -516,13 +516,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 /* riga con due tocchi: brani e, a destra, cartella intera */
 .opt.duo{padding:0;gap:0}.duo>label{position:relative;display:flex;align-items:center;gap:12px;padding:13px 14px;flex:1;min-width:0;cursor:pointer}.duo>.dirb{flex:none;justify-content:center;width:56px;padding:13px 0;color:var(--accent)}.duo>.dirb::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:1px;background:var(--line)}
 .duo>label>svg{color:var(--accent)}.duo>label:active{opacity:.55}
-/* coda: a tutta altezza, righe come in Libreria, senza riquadri */
-.sheet.que{height:calc(100% - env(safe-area-inset-top,0px) - 8px);max-height:none;background:var(--bg)}
-.que .sheet-in{gap:0}.que .sh-title{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:16px 0 16px}
-.q-cur{display:flex;align-items:center;gap:14px;width:100%;text-align:left}.q-cur .art{flex:none;width:88px;height:88px;border-radius:14px}.q-cur .txt{flex:1;min-width:0}
-.q-cur b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.2;overflow-wrap:anywhere}.q-cur span{display:block;font-size:15px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.q-bar{height:5px;border-radius:3px;background:var(--np-track);margin-top:12px;overflow:hidden}.q-bar i{display:block;height:100%;background:var(--fg);transform-origin:0 50%;transform:scaleX(0)}
-.q-mode{display:flex;gap:10px;margin:18px 0 0}.q-mode button{flex:1;min-width:0;height:42px;border-radius:21px;background:var(--chip);color:var(--fg);font-size:14.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s,color .2s}.q-mode button.on{background:var(--accent);color:#fff}.q-mode button:active{opacity:.7}.q-mode svg{width:18px;height:18px;flex:none}
+/* coda: righe come in Libreria, senza riquadri. Altezza fissa, così togliendo un brano il foglio non si muove */
+.sheet.que{height:86%;background:var(--bg)}.que .sheet-in{gap:0}
+.q-cur{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:14px}.q-cur .art{flex:none;width:56px;height:56px;border-radius:11px}.q-cur .txt{flex:1;min-width:0}
+.q-cur b,.q-cur .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q-cur b{font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.25}.q-cur .s{font-size:14px;color:var(--muted);margin-top:2px}
+.q-eq{flex:none;display:flex;align-items:flex-end;gap:2.5px;height:16px;margin-right:4px}.q-eq i{width:3px;height:16px;border-radius:2px;background:var(--accent);transform-origin:50% 100%;transform:scaleY(.36);animation:eq .9s ease-in-out infinite}.q-eq i:nth-child(2){animation-delay:-.3s}.q-eq i:nth-child(3){animation-delay:-.6s}.q-eq.off i{animation-play-state:paused}
 .q-h{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 4px}.q-h b{font-size:19px;font-weight:700;letter-spacing:-.01em}.q-h button{color:var(--accent);font-size:15px;font-weight:500;padding:6px 0 6px 20px;margin:-6px 0}
 .que .opts{background:none;border-radius:0;overflow:visible}
 .que .opt.qr{position:relative;height:64px;padding:0;gap:12px;border:0;touch-action:pan-y;transition:none;background:var(--bg);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.que .opt.qr:active{background:var(--bg);transform:none}
@@ -538,7 +536,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .q-none{color:var(--muted);font-size:15px;margin:8px 0 0}
 /* icone delle Impostazioni tutte uguali, così le scritte partono dalla stessa riga */
 .sheet.set .opt>svg:first-child{width:20px;height:20px}
-@media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter{animation:none}.toast,.toast.show{transition:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i{animation:none;transform:scaleY(.55)}}
+@media (prefers-reduced-motion: reduce){.sheet-in.nav>:not(.grab){animation:none}.seg::before,.seg button{transition:none}.row.in.tb,.card.in.tb{animation:none}.selbar,.selact{transition:none}.row.in,.card.in,.pop,.big.swap,.mini.enter{animation:none}.toast,.toast.show{transition:none}.np,.np.open,.big,.sheet,.sheet.show,.scrim,.mini,.mini .art,.mini .txt{transition:none}.bars i,.q-eq i{animation:none;transform:scaleY(.55)}}
 </style>
 
 <div class="topband" id="topBand" aria-hidden="true"></div>
@@ -1385,7 +1383,7 @@ let loadStop=0;const stopNow=()=>{wantPlay=0;want=null;clearTimeout(watchT);if(!
 const selfState=!native&&/AppleWebKit/.test(navigator.userAgent)&&!/Chrom|Edg|Android|CriOS|FxiOS/.test(navigator.userAgent);
 /* un play su un brano che suona già non si sente e non fa scattare niente, ma fa ridire a iOS "sta suonando questo" */
 let reAt=0,fixAt=-1e9;function reassert(){if(!selfState||audio.paused||!audio.src||audio.src===jamSilentUrl||audio.readyState<2)return;reAt=performance.now();try{const q=HTMLMediaElement.prototype.play.call(audio);if(q&&q.catch)q.catch(()=>{})}catch(e){}}
-let syncP=null;function syncPlay(){const p=isPaused();if(p!==syncP){syncP=p;$('play').innerHTML=ICON[p?'play':'pause'](46);$('miniPlay').innerHTML=ICON[p?'play':'pause'](26);$('np').classList.toggle('paused',p)}
+let syncP=null;function syncPlay(){const p=isPaused();if(p!==syncP){syncP=p;$('play').innerHTML=ICON[p?'play':'pause'](46);$('miniPlay').innerHTML=ICON[p?'play':'pause'](26);$('np').classList.toggle('paused',p);queueBar()}
   document.querySelectorAll('.row.playing').forEach(r=>r.classList.toggle('paused',p));
   if(!selfState)try{navigator.mediaSession.playbackState=p?'paused':'playing'}catch(e){}savePos()}
 /* con la schermata di ascolto chiusa si vede solo la barra del mini player, che si muove di pochi pixel al secondo: niente ridisegno a ogni fotogramma, così le animazioni restano libere */
@@ -1752,17 +1750,15 @@ function queueDrag(el,done){const sh=$('sheet');let d=null;
     g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)})}
 let qSig='',qTick=0,qHold=false;/* qHold: dito su una riga, non si ridisegna */
 const qState=()=>[S.curId,S.up.join(),S.pos,S.ctx.length,S.ctx.slice(S.pos+1,S.pos+61).join(),S.shuffle,S.repeat].join('|');
-function queueSheet(){openSheet('<h2 class="sh-title">Coda</h2><div id="qBody"></div>',()=>{$('sheet').classList.add('que');queuePaint(false)});
-  /* finché è aperta segue il brano: avanzamento, e lista nuova quando si passa al successivo */
+function queueSheet(){openSheet('<div id="qBody" role="region" aria-label="Coda"></div>',()=>{$('sheet').classList.add('que');queuePaint(false)});
+  /* finché è aperta segue il brano: lista nuova quando si passa al successivo */
   clearInterval(qTick);qTick=setInterval(()=>{if(!$('qBody')){clearInterval(qTick);return}if(!qHold&&!$('qBody').querySelector('.q-sorting')&&qState()!==qSig)queuePaint(true);queueBar()},500)}
-function queueBar(){const b=$('qBar');if(!b)return;const t=S.byId.get(S.curId),ok=audio.src!==jamSilentUrl&&mine(),d=(ok&&isFinite(audio.duration)&&audio.duration)||(t&&t.duration)||0;b.style.transform=`scaleX(${d&&ok?Math.min(1,audio.currentTime/d).toFixed(4):0})`}
+function queueBar(){const b=$('qEq');if(b)b.classList.toggle('off',isPaused())}
 function queuePaint(flip){const el=$('qBody');if(!el)return;const sh=$('sheet'),y=sh.scrollTop,was=new Map();qSig=qState();
   if(flip)el.querySelectorAll('.qr').forEach(e=>{if(!was.has(e.dataset.id))was.set(e.dataset.id,e.getBoundingClientRect().top)});
   const cur=S.byId.get(S.curId),guest=jamIsGuest(),map=(l,k)=>l.map((id,i)=>[S.byId.get(id),k,i]).filter(x=>x[0]),up=map(S.up,'up'),rest=map(S.ctx.slice(S.pos+1,S.pos+61),'ctx');
   const row=([t,k,i])=>`<div class="opt qr" data-kind="${k}" data-i="${i}" data-id="${esc(t.id)}" role="button" tabindex="0"><div class="art"></div><div class="qm"><span class="lbl"><span class="t">${esc(t.name)}</span><span class="s">${esc(folLab(t))}${durTxt(t)}</span></span>${guest?'':`<button class="q-act" data-rm aria-label="Togli">${ICON.x}</button>${k==='up'&&!i?'':`<button class="q-act" data-top aria-label="Metti come prossimo">${ICON.top}</button>`}<span class="q-act q-grip" data-qgrip aria-label="Sposta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 9.500h14M5 14.500h14"/></svg></span>`}</div></div>`;
-  const ic=id=>$(id).querySelector('svg').outerHTML;
-  el.innerHTML=(cur?`<button class="q-cur" id="qCur"><div class="art"></div><div class="txt"><b>${esc(cur.name)}</b><span>${esc(folLab(cur))}</span><div class="q-bar"><i id="qBar"></i></div></div></button>`:'')
-    +(guest?'':`<div class="q-mode"><button id="qShuf" class="${S.shuffle?'on':''}" aria-pressed="${S.shuffle}">${ic('shuf')}Casuale</button><button id="qRep" class="${S.repeat!=='off'?'on':''}">${ic('rep')}${S.repeat==='one'?'Ripeti brano':S.repeat==='all'?'Ripeti tutto':'Ripeti'}</button></div>`)
+  el.innerHTML=(cur?`<button class="q-cur" id="qCur" aria-label="In riproduzione: ${esc(cur.name)}"><div class="art"></div><div class="txt"><b>${esc(cur.name)}</b><span class="s">${esc(folLab(cur))}${durTxt(cur)}</span></div><span class="q-eq" id="qEq" aria-hidden="true"><i></i><i></i><i></i></span></button>`:'')
     +(up.length?`<div class="q-h"><b>In coda</b>${guest?'':'<button id="clrUp">Svuota</button>'}</div><div class="opts">${up.map(row).join('')}</div>`:'')
     +`<div class="q-h"><b>Successivi</b></div>`+(rest.length?`<div class="opts">${rest.map(row).join('')}</div>`:`<p class="q-none">${S.repeat==='all'?'Poi si ricomincia da capo':'Nessun altro brano'}</p>`);
   if(cur)paintArt(el.querySelector('.q-cur .art'),cur);el.querySelectorAll('.qr').forEach(e=>paintArt(e.firstElementChild,S.byId.get(e.dataset.id)));queueBar();sh.scrollTop=y;
@@ -1770,7 +1766,7 @@ function queuePaint(flip){const el=$('qBody');if(!el)return;const sh=$('sheet'),
   if(was.size&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const seen=new Set();el.querySelectorAll('.qr').forEach(e=>{const id=e.dataset.id;if(seen.has(id))return;seen.add(id);const n=e.getBoundingClientRect().top,o=was.get(id);
     if(o==null){if(n<innerHeight)e.animate([{opacity:0},{opacity:1}],{duration:220});return}const d=o-n;if(Math.abs(d)>1&&(n<innerHeight&&n>-64||o<innerHeight&&o>-64))e.animate([{transform:`translateY(${Math.max(-innerHeight,Math.min(innerHeight,d))}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})})}
   const on=(q,f)=>{const b=el.querySelector(q);if(b)b.onclick=f};
-  on('#qCur',()=>closeSheet());on('#qShuf',()=>{$('shuf').onclick();savePos();queuePaint(true)});on('#qRep',()=>{$('rep').onclick();savePos();queuePaint(true)});on('#clrUp',()=>{S.up=[];queueChanged()});
+  on('#qCur',()=>closeSheet());on('#clrUp',()=>{S.up=[];queueChanged()});
   queueDrag(el);
   el.querySelectorAll('.qr').forEach(o=>o.onclick=e=>{if(o.dataset.sw)return;const k=o.dataset.kind,i=+o.dataset.i;if(e.target.closest('[data-rm]')){queueDrop(k,i);return}if(e.target.closest('[data-top]')){queueTop(k,i);return}
     if(k==='up'){const id=S.up.splice(i,1)[0];closeSheet();load(id,true)}else{S.pos=S.pos+1+i;closeSheet();load(S.ctx[S.pos],true)}})}
@@ -2837,10 +2833,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=140;
+const APP_NUM=141;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261226220041';
+const APP_VER='20261227124544';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
