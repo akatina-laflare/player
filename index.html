@@ -696,7 +696,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* come chiamare l'apparecchio: l'iPad si presenta come un Mac, ma col tocco */
-const PAD=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1&&!/iPhone/.test(navigator.userAgent)),SUL=PAD?"sull'iPad":'sul telefono',DEL=PAD?"dell'iPad":'del telefono';
+const DESK=!/iP(hone|ad|od)|Android|Mobile/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const PAD=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1&&!/iPhone/.test(navigator.userAgent)),SUL=PAD?"sull'iPad":DESK?'sul computer':'sul telefono',DEL=PAD?"dell'iPad":DESK?'del computer':'del telefono',DAL=PAD?"dall'iPad":DESK?'dal computer':'dal telefono';
 const ICON={cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   moon:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
   check:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
@@ -1690,7 +1691,8 @@ function trackMenu(id){const t=S.byId.get(id);if(!t)return;
   const opts=[
     {icon:ICON.queueAdd,label:'Aggiungi in coda',fn:()=>{if(jamQueue(id,true))return;if(id===S.curId){toast('Questo brano è già in riproduzione');return}queueFirst([id]);toast('In coda: è il prossimo',2400,{t,a:t.name,s:'È il prossimo in coda'})}},
     {icon:`<span class="acc">${ICON.heart(20,t.fav)}</span>`,label:t.fav?'Togli dai preferiti':'Aggiungi ai preferiti',fn:()=>setFav(t,!t.fav)},
-    ...(!t.demo&&navigator.share?[{icon:ICON.share,label:'Condividi il brano',hint:'WhatsApp, AirDrop',fn:()=>{blobFor(t,{fetch:false}).then(b=>{if(b)shareBlobs[t.id]=b;shareTrack(t)})}}]:[]),
+    ...(!t.demo&&(navigator.share||DESK)?[{icon:ICON.share,label:'Condividi il brano',hint:!DESK?'WhatsApp, AirDrop':canShareFile()?'AirDrop, Messaggi':'scarica il file',fn:()=>{blobFor(t,{fetch:false}).then(b=>{if(b)shareBlobs[t.id]=b;shareTrack(t)})}}]:[]),
+    ...(!t.demo&&DESK&&canShareFile()?[{icon:DOWN_IC,label:'Scarica il brano',hint:'per WhatsApp',fn:()=>saveTrackFile(t)}]:[]),
     ...(!t.demo&&plUsed()?[{icon:ICON.playNext,label:'Aggiungi a playlist',fn:()=>setTimeout(()=>plAddSheet([t.id]),SHEET_GAP)}]:[]),
     ...(S.tab==='playlist'&&S.pl?[{icon:ICON.x,label:'Togli dalla playlist',fn:()=>plRemove(S.pl,t.id)}]:[]),
     ...(!$('np').classList.contains('open')&&!$('list').hidden&&S.visible.includes(id)?[{icon:ICON.check,label:'Seleziona',hint:'anche più brani',fn:()=>selAdd(id)}]:[]),
@@ -1699,7 +1701,7 @@ function trackMenu(id){const t=S.byId.get(id);if(!t)return;
     {icon:ICON.image,label:'Cambia copertina',forId:'coverIn',fn:()=>{coverTarget={track:t.id}}},
     ...(t.cover?[{icon:ICON.undo,label:'Torna alla copertina classica',fn:async()=>{delete t.cover;await saveTrack(t);coverTouch('t:'+t.id);refreshArt(t)}}]:[]),
     ...(t.folder&&(S.tab!=='folder'||S.folder!==t.folder)?[{icon:ICON.goFolder,label:'Vai alla cartella',hint:folLab(t),fn:()=>{closeNp();openFolder(t.folder)}}]:[]),
-    ...(isCloud(t)?(t.offline?[{icon:ICON.dl,label:'Togli dal telefono',hint:'resta su '+cloudName(t),fn:()=>dbxUnkeep(t)}]:[{icon:ICON.dl,label:'Scarica '+SUL,hint:'per l\'offline',fn:()=>dbxKeep(t)}]):[]),
+    ...(isCloud(t)?(t.offline?[{icon:ICON.dl,label:'Togli '+DAL,hint:'resta su '+cloudName(t),fn:()=>dbxUnkeep(t)}]:[{icon:ICON.dl,label:DESK?'Tieni nel player':'Scarica '+SUL,hint:'per l\'offline',fn:()=>dbxKeep(t)}]):[]),
     {icon:ICON.trash,label:'Elimina dal player',danger:true,confirm:'Tocca di nuovo per eliminare',fn:()=>deleteTrack(t)}];
   sheetOptions('',opts,t.demo?'Brano di esempio: sparisce da solo quando aggiungi le tue canzoni.':isCloud(t)?`Eliminare qui lo toglie dal player: il file resta nella cartella ${cloudName(t)} e puoi ripristinarlo da Impostazioni › Eliminati.`:'Eliminare qui cancella solo la copia nel player: il file originale resta dov\'era.',headFor(t));paintArt($('shArt'),t)}
 const hiddenIds=()=>{try{return JSON.parse(ls.get('sp-hidden')||'[]')}catch(e){return[]}};
@@ -1736,7 +1738,20 @@ async function removeTracks(ids,quiet){for(const id of ids){const t=S.byId.get(i
   if(!own().length&&!S.tracks.length){S.tracks=DEMOS.map(d=>({...d}));S.byId=new Map(S.tracks.map(t=>[t.id,t]))}
   render();renderUpNext();if(!quiet)toast(ids.length===1?'Brano rimosso':`${ids.length} brani rimossi`)}
 const canShareFile=()=>{try{return!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.wav',{type:'audio/wav'})]}))}catch(e){return false}};
-function shareTrack(t){const b=shareBlobs[t.id];
+/* computer: il menu di condivisione del sistema c'è solo in alcuni browser. Dove manca, o rifiuta il file, il brano si scarica */
+const DOWN_IC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>';
+const shareFile=t=>new File([shareBlobs[t.id]],t.file,{type:shareBlobs[t.id].type||MIME[extOf(t.file)]||'audio/wav'});
+async function saveTrackFile(t){if(!shareBlobs[t.id]){if(isCloud(t))toast('Preparo il file da '+cloudName(t)+'…',20000);const b=await cacheGet(t.id)||await blobFor(t,{fetch:true});if(!b){toast('Non riesco a scaricare il file: controlla la connessione');return}shareBlobs[t.id]=b}
+  const a=document.createElement('a'),u=URL.createObjectURL(shareFile(t));a.href=u;a.download=t.file;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  toast('Scaricato: trascinalo nella chat',3500)}
+async function shareDesk(t){if(!canShareFile())return saveTrackFile(t);
+  if(!shareBlobs[t.id]){if(isCloud(t))toast('Preparo il file da '+cloudName(t)+'…',20000);const b=await cacheGet(t.id)||await blobFor(t,{fetch:true});if(!b){toast('Non riesco a scaricare il file: controlla la connessione');return}shareBlobs[t.id]=b;
+    /* il browser apre il menu solo poco dopo un clic: se il file ci ha messo troppo, ne serve un altro */
+    if(navigator.userActivation&&!navigator.userActivation.isActive){toast('File pronto: premi di nuovo Condividi');return}}
+  const f=shareFile(t);if(!navigator.canShare({files:[f]}))return saveTrackFile(t);
+  $('toast').classList.remove('show');
+  try{await navigator.share({files:[f],title:t.name})}catch(e){if(e&&e.name==='AbortError')return;return saveTrackFile(t)}}
+function shareTrack(t){if(DESK&&!t.demo){shareDesk(t);return}const b=shareBlobs[t.id];
   const done=p=>p.then(()=>{},e=>{if(e&&e.name==='AbortError')return;toast('Condivisione non riuscita. Riprova tra un attimo')});
   if(b&&navigator.canShare){const f=new File([b],t.file,{type:b.type||MIME[extOf(t.file)]||'audio/wav'});
     if(navigator.canShare({files:[f]})){done(navigator.share({files:[f],title:t.name}));return}}
@@ -1845,7 +1860,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
     <div class="opts">${onD||onG?`<div class="opt"><span class="lbl">Scarica i brani ${SUL}<span class="s" style="display:block;margin-top:2px;white-space:normal">Si sentono anche senza internet, ma occupano spazio</span></span><button class="toggle" role="switch" id="tgKeep" aria-checked="${!!SET.dbxKeep}" aria-label="Scarica i brani ${SUL}"></button></div>`:''}
       <div class="opt"><span class="lbl">Salvati ${SUL}<span class="s" style="display:block;margin-top:2px">${nSize(mine.length,mine.reduce((s,t)=>s+(t.size||0),0))}</span></span></div>
       ${pers===false?`<button class="opt" id="persist"><span class="lbl">Proteggi i brani dalla pulizia automatica</span></button>`:pers?`<div class="opt"><span class="lbl">Protetti dalla pulizia automatica</span><span aria-hidden="true">✓</span></div>`:''}
-      ${mine.length?`<button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani dal telefono</span></button>`:''}</div>`]};
+      ${mine.length?`<button class="opt danger" id="wipe"><span class="lbl">Rimuovi tutti i brani ${DAL}</span></button>`:''}</div>`]};
   const[title,up,body]=P[page],home=page==='main';
   openSheet(home?`<h2 class="sh-title">${title}</h2>${body()}`:`<button class="set-h" data-go="${up}" data-dir="-1" aria-label="Indietro a ${P[up][0]}">${SETI.back}<h2 class="sh-title">${title}</h2></button>${body()}`,
   el=>{const sh=$('sheet');sh.classList.add('set');setUp=up;setPage=page;if(dir){sh.scrollTop=0;el.style.setProperty('--sx',dir*26+'px');el.classList.remove('nav');void el.offsetWidth;el.classList.add('nav')}else el.classList.remove('nav');
@@ -2083,7 +2098,7 @@ function paintSel(){if(!S.sel)return;for(const i of S.sel)if(!selHas(i))S.sel.de
   $('selAll').textContent=selShown().every(i=>S.sel.has(i))?'Nessuno':'Tutti';
   const fav=ts.every(t=>t.fav),off=cl.length&&cl.every(t=>t.offline);
   const B=[['play',ICON.play(22),'Ascolta'],['queue',ICON.queueAdd,'In coda'],...(plUsed()?[['pl',ICON.playNext,'Playlist']]:[]),['fav',ICON.heart(22,fav),fav?'Togli':'Preferiti'],['dl',off?ICON.cloud:ICON.dl,off?'Solo online':'Scarica'],['del',ICON.trash,'Elimina']];
-  $('selAct').innerHTML=B.map(([k,i,l])=>`<button data-s="${k}"${k==='del'?' class="danger"':''}${k==='dl'&&!cl.length?' disabled':''}${k==='fav'&&fav?' aria-label="Togli dai preferiti"':k==='dl'&&off?' aria-label="Togli dal telefono"':''}>${i}<span>${l}</span></button>`).join('')}
+  $('selAct').innerHTML=B.map(([k,i,l])=>`<button data-s="${k}"${k==='del'?' class="danger"':''}${k==='dl'&&!cl.length?' disabled':''}${k==='fav'&&fav?' aria-label="Togli dai preferiti"':k==='dl'&&off?` aria-label="Togli ${DAL}"`:''}>${i}<span>${l}</span></button>`).join('')}
 $('selX').onclick=selEnd;
 $('selAll').onclick=()=>{if(!S.sel)return;const v=selShown();if(v.every(i=>S.sel.has(i)))selEnd();else{v.forEach(i=>S.sel.add(i));paintSel()}};
 $('selAct').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||!S.sel)return;const ts=selTracks(),ids=ts.map(t=>t.id),k=b.dataset.s;if(!ids.length)return;
@@ -2100,7 +2115,7 @@ async function queueMany(ids){
   queueFirst(l);{const t=l.length===1&&S.byId.get(l[0]);toast(t?'Aggiunto in coda':nBr(l.length)+' in coda',1800,t?{t,a:t.name,s:'È il prossimo in coda'}:{})}}
 let keepingMany=false;
 async function keepMany(ts){if(keepingMany){toast('Sto già scaricando, aspetta un attimo');return}selEnd();
-  if(ts.every(t=>t.offline)){for(const t of ts)await dbxUnkeep(t,true);toast(nBr(ts.length)+(ts.length===1?' tolto':' tolti')+' dal telefono');return}
+  if(ts.every(t=>t.offline)){for(const t of ts)await dbxUnkeep(t,true);toast(nBr(ts.length)+(ts.length===1?' tolto':' tolti')+' '+DAL);return}
   const q=ts.filter(t=>!t.offline),P=$('prog');let ok=0,bad=0;keepingMany=true;P.hidden=false;
   try{for(const t of q){P.hidden=false;$('progT').textContent=`Scarico ${ok+bad+1} di ${q.length}: ${t.name}`;$('progBar').style.width=((ok+bad)/q.length*100)+'%';if(!S.byId.has(t.id)){bad++;continue}if(await dbxKeep(t,true))ok++;else{bad++;if(navigator.onLine===false)break}}}
   finally{keepingMany=false;P.hidden=true}
@@ -2534,7 +2549,7 @@ async function dbxKeep(t,quiet){if(t.offline)return true;if(!quiet)toast('Scaric
   try{const b=await cloudBlob(t);const ok=await idb.put('blobs',b,t.id);if(!ok){toast('Spazio pieno: non riesco a salvarlo '+SUL);return false}
     t.offline=true;await saveTrack(t);render();if(t.id===S.curId)updateNow();if(!quiet)toast('Scaricato: ora si sente anche senza internet',2400,{t,a:t.name,s:'Ora si sente anche senza internet'});return true}
   catch(e){if(!quiet)toast('Download non riuscito: controlla la connessione');return false}}
-async function dbxUnkeep(t,quiet){await idb.del('blobs',t.id);t.offline=false;await saveTrack(t);if(urls[t.id]&&t.id!==S.curId){URL.revokeObjectURL(urls[t.id]);delete urls[t.id]}render();if(t.id===S.curId)updateNow();if(!quiet)toast('Tolto dal telefono: resta su '+cloudName(t))}
+async function dbxUnkeep(t,quiet){await idb.del('blobs',t.id);t.offline=false;await saveTrack(t);if(urls[t.id]&&t.id!==S.curId){URL.revokeObjectURL(urls[t.id]);delete urls[t.id]}render();if(t.id===S.curId)updateNow();if(!quiet)toast('Tolto '+DAL+': resta su '+cloudName(t))}
 async function dbxKeepAll(){if(keepBusy)return;keepBusy=true;try{const q=S.tracks.filter(t=>isCloud(t)&&!t.offline);for(const t of q){if(!SET.dbxKeep)break;if(!(await dbxKeep(t,true)))break}}finally{keepBusy=false}}
 
 /* ================= Jam: ascoltare insieme =================
@@ -2844,10 +2859,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=143;
+const APP_NUM=144;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261229121759';
+const APP_VER='20261229150127';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
