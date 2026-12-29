@@ -1193,8 +1193,10 @@ function trimUrls(){const keep=new Set([S.curId,...upcoming(2)]);const ks=Object
 let preT=0,preN=0;
 async function preloadNext(){if(native)return;clearTimeout(preT);
   /* finché il brano scelto non suona ed è ben avviato, niente altri download a rubargli la rete */
-  if(!jam&&S.curId&&!isReady(S.curId)&&navigator.onLine!==false&&(want||(!audio.paused&&audio.readyState<4))&&preN<20){preN++;preT=setTimeout(preloadNext,1500);return}preN=0;
+  if(!jam&&S.curId&&!isReady(S.curId)&&navigator.onLine!==false&&(want||(!audio.paused&&audio.readyState<4&&!document.hidden))&&preN<20){preN++;preT=setTimeout(preloadNext,1500);return}preN=0;
   const run=++prefetchRun;
+  /* prima di tutto una copia intera del brano che sta suonando dalla rete: se il flusso si interrompe a schermo spento si continua da lì */
+  const cur=S.byId.get(S.curId);if(!jam&&cur&&streaming()&&!isReady(cur.id)&&navigator.onLine!==false){try{const b=await cloudBlobOnce(cur);if(S.byId.has(cur.id)&&!(await cachePut(cur.id,b))&&S.curId===cur.id&&!urls[cur.id]){urls[cur.id]=URL.createObjectURL(typed(b,cur.file));shareBlobs[cur.id]=b}}catch(e){}if(run!==prefetchRun)return}
   /* 4 brani pronti in anticipo, così anche saltandone più di uno partono subito; con la memoria veloce spenta ne restano 2 */
   for(const id of upcoming(cacheLimit()?4:2).sort((a,b)=>(inflight[b]?1:0)-(inflight[a]?1:0))){if(run!==prefetchRun)return;const t=S.byId.get(id);if(!t||!isCloud(t)||t.offline||urls[id]||cacheIdx[id])continue;
     prefetching=id;
@@ -1250,11 +1252,13 @@ let keepUrl=null;
 /* per Safari la pagina ha un solo stato: se questo silenzio si ferma mentre il brano suona, risulta "in pausa" tutto. Quindi si ferma solo prima che il brano parta
    o quando è fermo; se il brano sta già suonando lo si rende muto, e si ferma alla prima occasione */
 const realPlay=()=>!audio.paused&&!!audio.src&&audio.src!==jamSilentUrl;
+/* il brano suona in diretta dalla rete, non da una copia sul telefono */
+const streaming=()=>!native&&realPlay()&&mine()&&!audio.src.startsWith('blob:');
 function keepOff(now){clearTimeout(keepT);if(now!==true&&want&&!want.late&&!(realPlay()&&audio.readyState>2)){keepT=setTimeout(keepOff,10000);return}if(now!==true&&!keepAudio.paused&&realPlay()){keepAudio.muted=true;return}if(!keepAudio.paused)keepAudio.pause();if(keepAudio.hasAttribute('src')){keepAudio.removeAttribute('src');keepAudio.load()}}
 function keepOn(){if(!inApp||native)return;try{if(!keepUrl)keepUrl=silentWav(8000);if(keepAudio.src!==keepUrl)keepAudio.src=keepUrl;keepAudio.muted=false;const q=keepAudio.play();if(q&&q.catch)q.catch(()=>{});clearTimeout(keepT);keepT=setTimeout(keepOff,30000)}catch(e){}}
 audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)keepOff()});audio.addEventListener('error',()=>{if(!want)keepOff()});audio.addEventListener('pause',()=>{if(audio.paused&&!want&&keepAudio.muted&&!keepAudio.paused)keepOff(true)});
-/* brano ancora in arrivo dalla rete e schermo bloccato: solo qui serve tenere sveglia l'app */
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&wantPlay&&realPlay()&&audio.readyState<3)keepOn()});
+/* schermo bloccato mentre il brano arriva dalla rete: solo qui serve tenere sveglia l'app. Va acceso adesso, perché a flusso già fermo iOS l'avrebbe addormentata */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!jam&&(streaming()||(wantPlay&&realPlay()&&audio.readyState<3))){keepOn();if(streaming()&&!isReady(S.curId)){clearTimeout(preT);preT=setTimeout(preloadNext,0)}}});
 /* chi sta davvero nel lettore: srcId è il brano caricato in audio, che per un attimo può essere ancora quello di prima */
 let srcId=null,loading=0,lastLoad=0;const mine=()=>native||srcId===S.curId;
 function hushNow(){try{silentUrl();srcId=null;audio.loop=true;audio.src=jamSilentUrl;const q=audio.play();if(q&&q.catch)q.catch(()=>{})}catch(e){}}
@@ -1273,9 +1277,14 @@ function watch(){const w=want;if(!w||native||jam)return;if(w.id!==S.curId||loadS
   if(loading===loadToken||fellBack.has(w.id)||now<w.next){watchIn(1000);return}
   if(real&&!audio.error){
     if(audio.paused){if(w.plays++<3){const q=audio.play();if(q&&q.catch)q.catch(()=>{});watchIn(900);return}if(!document.hidden)toast('Tocca ▶︎ per ascoltare',2200)}
-    else if(audio.readyState<3){if(isCloud(S.byId.get(w.id))&&!audio.src.startsWith('blob:')&&now-w.srcAt>8000)cloudFallback(S.byId.get(w.id));watchIn(1000);return}
+    else if(audio.readyState<3){if(isCloud(S.byId.get(w.id))&&!audio.src.startsWith('blob:')&&(now-w.srcAt>8000||isReady(w.id)))cloudFallback(S.byId.get(w.id));watchIn(1000);return}
     else if(w.plays++<4){watchIn(1000);return}}
   w.fail++;if(w.fail>12){w.next=now+15000;watchIn(15000);return}wantRetry()}
+/* il brano si è fermato a metà senza che nessuno l'abbia messo in pausa (rete caduta, flusso interrotto da iOS): si riparte dallo stesso punto */
+function stuck(){if(want||native||jam||!realPlay()||!mine()||audio.seeking||audio.ended||audio.error||loading===loadToken)return;loadStop=0;lastPos=audio.currentTime||0;wantSet(S.curId,audio.currentTime||0);want.srcAt=performance.now()-5000;keepOn();watchIn(2500)}
+let stN=0,stAt=-1;setInterval(()=>{if(want||native||jam||!realPlay()||!mine()||audio.seeking||audio.ended||audio.error||audio.currentTime!==stAt){stN=0;stAt=audio.currentTime;return}if(++stN>=3){stN=0;stuck()}},1000);
+/* se intanto ci si sposta nel brano, si riparte da lì */
+audio.addEventListener('seeked',()=>{if(want&&srcId===want.id&&audio.src!==jamSilentUrl)want.at=audio.currentTime||0});
 function wantNow(){if(!want||native||jam)return false;want.late=false;want.t0=performance.now();want.next=0;want.plays=0;if(want.fail>2)want.fail=2;watch();return true}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&want&&(!want.late||performance.now()-want.t0<900e3))wantNow()});
 async function load(id,autoplay,at=0){const byAuto=autoNext;autoNext=false;if(jamHookLoad(id))return;viaAuto=byAuto;netWait=null;clearTimeout(rvT);cut=null;meant=false;wantPlay=autoplay?performance.now():0;seekHold=null;if(!at)lastPos=0;const t=S.byId.get(id);if(!t)return;const my=++loadToken;clearTimeout(hushT);const changed=S.curId!==id,quick=performance.now()-lastLoad<900;lastLoad=performance.now();S.curId=id;loading=my;if(autoplay&&!jam&&!native)wantSet(id,at);else want=null;S.A=S.B=null;updateAB();
@@ -1316,13 +1325,13 @@ function carryOn(t,at,off){if(jam||native||S.curId!==t.id)return false;
     else if(upcoming(1).length){failN++;toast(`Non riesco a caricare "${t.name}": passo al successivo`,3500);next(true);return true}}
   if(off)netWait={id:t.id,at:at||0,when:Date.now()};return false}
 /* se la rete non basta per chi suona, si ferma chi si sta preparando */
-audio.addEventListener('waiting',()=>{if(!native&&mine()&&S.curId&&!isReady(S.curId)){dropLoads(true);clearTimeout(preT);preT=setTimeout(preloadNext,5000)}});
+audio.addEventListener('waiting',()=>{if(document.hidden&&streaming()&&!want)stuck();if(!native&&mine()&&S.curId&&!isReady(S.curId)){dropLoads(true);clearTimeout(preT);preT=setTimeout(preloadNext,5000)}});
 audio.addEventListener('playing',()=>{if(audio.src!==jamSilentUrl)failN=0;if(want&&srcId===want.id)watchIn(400)});
 window.addEventListener('online',()=>{const w=netWait;netWait=null;if(wantNow())return;if(w&&w.id===S.curId&&audio.paused&&Date.now()-w.when<600e3)load(w.id,true,w.at);else if(S.curId)setTimeout(preloadNext,1500)});
 const fellBack=new Set();
 async function cloudFallback(t){if(fellBack.has(t.id))return false;fellBack.add(t.id);const id=t.id,at=srcId===id&&audio.currentTime||(want&&want.id===id?want.at:0);
   if(!(want&&want.told))toast('Carico "'+t.name+'"…',20000,{k:'load',a:t.name,s:'Carico il brano'});
-  try{const b=(t.offline&&await idb.get('blobs',id))||await cloudBlobOnce(t);if(S.curId!==id){if(toast.last.startsWith('Carico "'))$('toast').classList.remove('show');return true}
+  try{const b=(t.offline&&await idb.get('blobs',id))||await cacheGet(id)||shareBlobs[id]||await cloudBlobOnce(t);if(S.curId!==id){if(toast.last.startsWith('Carico "'))$('toast').classList.remove('show');return true}
     if(srcId===id&&!audio.paused&&audio.readyState>2&&audio.currentTime>at+.3){/* nel frattempo è partito da solo: non lo disturbo */cachePut(id,b);if(toast.last.startsWith('Carico "'))$('toast').classList.remove('show');return true}
     const go=loadStop!==loadToken;srcId=id;urls[id]=URL.createObjectURL(typed(b,t.file));shareBlobs[id]=b;const rate=audio.playbackRate||1;audio.loop=false;audio.src=urls[id];audio.playbackRate=rate;
     if(at)audio.addEventListener('loadedmetadata',()=>{if(S.curId===id)try{audio.currentTime=at}catch(e){}},{once:true});
@@ -1366,7 +1375,7 @@ if(!native){const stop=audio.pause.bind(audio);audio.pause=()=>{if(!audio.paused
   audio.addEventListener('pause',()=>{const m=meant;meant=false;if(m||!audio.paused||audio.ended||!S.curId||!audio.src||audio.src===jamSilentUrl||jam)return;cut={id:S.curId,at:Date.now()}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden||!cut)return;const c=cut;cut=null;if(c.id===S.curId&&audio.paused&&Date.now()-c.at<CUT_MS)revive()})}
 /* l'auto chiede play ma il brano suona già: il suo schermo è rimasto su "pausa". Fermo e riavvio nello stesso istante, così iOS rimanda lo stato giusto */
-function resay(){audio.pause();const q=audio.play();if(q&&q.catch)q.catch(()=>{});pgPS=0}
+function resay(){const id=S.curId,k=sayN;audio.pause();const q=audio.play();if(q&&q.catch)q.catch(()=>{});pgPS=0;setTimeout(()=>{if(audio.paused&&!audio.ended&&S.curId===id&&sayN===k&&!cut&&!want)revive()},900)}
 /* play che non si arrende: dopo un'interruzione il vecchio audio può restare muto, allora il brano si ricarica dallo stesso punto */
 function revive(){if(want&&want.id===S.curId&&!audio.paused&&!native&&!jam){wantNow();return}const id=S.curId,at=audio.currentTime||0;clearTimeout(rvT);const q=audio.play();if(q&&q.catch)q.catch(()=>{});if(native||jam)return;
   const again=()=>{if(S.curId!==id)return;if(!audio.paused)audio.removeAttribute('src');load(id,true,at)};
@@ -1379,7 +1388,7 @@ audio.addEventListener('loadedmetadata',()=>{if(audio.src===jamSilentUrl||!mine(
 let wantPlay=0,wantT=0;
 const isPaused=()=>{if(!audio.paused)return false;if(!wantPlay)return true;const left=1500-(performance.now()-wantPlay);if(left<=0){wantPlay=0;return true}clearTimeout(wantT);wantT=setTimeout(syncPlay,left+20);return false};
 /* pausa voluta: vale anche per il brano che sta ancora caricando */
-let loadStop=0;const stopNow=()=>{wantPlay=0;want=null;clearTimeout(watchT);if(!keepAudio.paused)setTimeout(()=>keepOff(),0);netWait=null;loadStop=loadToken;audio.pause()};
+let loadStop=0,sayN=0;const stopNow=()=>{sayN++;if(want&&want.at&&!mine())lastPos=want.at;wantPlay=0;want=null;clearTimeout(watchT);if(!keepAudio.paused)setTimeout(()=>keepOff(),0);netWait=null;loadStop=loadToken;audio.pause()};
 /* Safari e iPhone tengono da soli lo stato giusto per schermata di blocco e auto, finché nessuno ci mette mano: se lo scrive anche la pagina,
    una conferma uguale a quella che Safari ha già viene ignorata e lo schermo può restare in pausa mentre il brano suona. Quindi lì non lo scrivo */
 const selfState=!native&&/AppleWebKit/.test(navigator.userAgent)&&!/Chrom|Edg|Android|CriOS|FxiOS/.test(navigator.userAgent);
@@ -2835,10 +2844,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=142;
+const APP_NUM=143;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261227162216';
+const APP_VER='20261229121759';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
