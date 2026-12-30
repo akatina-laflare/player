@@ -16,6 +16,15 @@
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
+<script>/* app per Mac: gli accessi a Google e Dropbox passano da questa pagina aperta nel browser, che poi riporta all'app. L'indirizzo si pulisce subito: il codice serve solo all'app */
+try{if(!window.macApp)(function(){var q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),ss=sessionStorage,to='';
+  if(q.get('mac')==='gd'){ss.setItem('sp-mac','1');location.replace('https://studio-ponte.dario-ciancio28.workers.dev/login');return}
+  if(q.get('state')==='mac'&&(q.has('code')||q.has('error')))to='dbx?'+(q.has('code')?'code='+encodeURIComponent(q.get('code')):'error=1');
+  else if(ss.getItem('sp-mac')&&(h.has('gk')||h.has('gderr'))){ss.removeItem('sp-mac');to='gd?'+(h.has('gk')?'gk='+encodeURIComponent(h.get('gk')):'gderr='+encodeURIComponent(h.get('gderr')))}
+  if(!to)return;to='studioplayer://'+to;history.replaceState(null,'',location.pathname);
+  var d=document.createElement('div');d.id='macBack';d.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;background:Canvas;color:CanvasText;color-scheme:light dark;font:16px -apple-system,sans-serif';
+  d.innerHTML='<img src="icon-192.png?v=2" alt="" width="84" height="84" style="border-radius:20px"><div style="font-size:20px;font-weight:700">Torna in Studio Player</div><a style="background:#e2465f;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Apri Studio Player</a><div style="opacity:.6">Poi puoi chiudere questa scheda.</div>';
+  d.querySelector('a').href=to;document.body.appendChild(d);location.href=to})()}catch(e){}</script>
 <script>/* prima che la pagina si veda: tema e colore scelti, letti dalle impostazioni salvate */
 try{var B0=JSON.parse(localStorage.getItem('sp-settings')||'{}')||{},R0=document.documentElement;window.HOST0=R0.getAttribute('data-theme');
 if(B0.theme==='dark'||B0.theme==='light'){R0.setAttribute('data-theme',B0.theme);document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.content=B0.theme==='dark'?'#000000':'#ffffff'})}
@@ -1737,7 +1746,7 @@ async function removeTracks(ids,quiet){for(const id of ids){const t=S.byId.get(i
   if(S.tab==='folder'&&!lib().some(t=>t.folder===S.folder)){S.tab='folders';S.folder=null}
   if(!own().length&&!S.tracks.length){S.tracks=DEMOS.map(d=>({...d}));S.byId=new Map(S.tracks.map(t=>[t.id,t]))}
   render();renderUpNext();if(!quiet)toast(ids.length===1?'Brano rimosso':`${ids.length} brani rimossi`)}
-const canShareFile=()=>{try{return!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.wav',{type:'audio/wav'})]}))}catch(e){return false}};
+const canShareFile=()=>{if(window.macApp)return true;try{return!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.wav',{type:'audio/wav'})]}))}catch(e){return false}};
 /* computer: il menu di condivisione del sistema c'è solo in alcuni browser. Dove manca, o rifiuta il file, il brano si scarica */
 const DOWN_IC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>';
 const shareFile=t=>new File([shareBlobs[t.id]],t.file,{type:shareBlobs[t.id].type||MIME[extOf(t.file)]||'audio/wav'});
@@ -1747,8 +1756,9 @@ async function saveTrackFile(t){if(!shareBlobs[t.id]){if(isCloud(t))toast('Prepa
 async function shareDesk(t){if(!canShareFile())return saveTrackFile(t);
   if(!shareBlobs[t.id]){if(isCloud(t))toast('Preparo il file da '+cloudName(t)+'…',20000);const b=await cacheGet(t.id)||await blobFor(t,{fetch:true});if(!b){toast('Non riesco a scaricare il file: controlla la connessione');return}shareBlobs[t.id]=b;
     /* il browser apre il menu solo poco dopo un clic: se il file ci ha messo troppo, ne serve un altro */
-    if(navigator.userActivation&&!navigator.userActivation.isActive){toast('File pronto: premi di nuovo Condividi');return}}
-  const f=shareFile(t);if(!navigator.canShare({files:[f]}))return saveTrackFile(t);
+    if(!window.macApp&&navigator.userActivation&&!navigator.userActivation.isActive){toast('File pronto: premi di nuovo Condividi');return}}
+  const f=shareFile(t);if(window.macApp){$('toast').classList.remove('show');try{if(await window.macApp.share(t.file,await f.arrayBuffer()))return}catch(e){}return saveTrackFile(t)}
+  if(!navigator.canShare({files:[f]}))return saveTrackFile(t);
   $('toast').classList.remove('show');
   try{await navigator.share({files:[f],title:t.name})}catch(e){if(e&&e.name==='AbortError')return;return saveTrackFile(t)}}
 function shareTrack(t){if(DESK&&!t.demo){shareDesk(t);return}const b=shareBlobs[t.id];
@@ -2859,10 +2869,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=144;
+const APP_NUM=145;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261229150127';
+const APP_VER='20261230091118';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -3024,7 +3034,7 @@ var tabStop=()=>{},tabEdge=()=>false;
 
 /* ================= app da installare (computer, Android) ================= */
 let instEvt=null;
-const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isApp=()=>!!window.macApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;if(!isApp()&&!ls.get('sp-inst-no'))setTimeout(installBar,1800)});
 window.addEventListener('appinstalled',()=>{instEvt=null;const b=$('instBar');if(b)b.remove();toast('Studio Player installato: lo trovi tra le tue app',3500)});
