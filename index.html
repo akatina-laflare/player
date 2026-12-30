@@ -705,6 +705,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* come chiamare l'apparecchio: l'iPad si presenta come un Mac, ma col tocco */
+/* "Riduci movimento" del sistema spegne le animazioni, tranne nell'app per Mac: lì le vuole sempre, anche se sul Mac è attivo */
+const CALM=()=>!window.macApp&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(window.macApp)for(const sh of document.styleSheets){try{for(let i=sh.cssRules.length-1;i>=0;i--)if(/prefers-reduced-motion/.test(sh.cssRules[i].conditionText||''))sh.deleteRule(i)}catch(e){}}
 const DESK=!/iP(hone|ad|od)|Android|Mobile/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const PAD=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1&&!/iPhone/.test(navigator.userAgent)),SUL=PAD?"sull'iPad":DESK?'sul computer':'sul telefono',DEL=PAD?"dell'iPad":DESK?'del computer':'del telefono',DAL=PAD?"dall'iPad":DESK?'dal computer':'dal telefono';
 const ICON={cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -1799,7 +1802,7 @@ function queuePaint(flip){const el=$('qBody');if(!el)return;const sh=$('sheet'),
     +`<div class="q-h"><b>Successivi</b></div>`+(rest.length?`<div class="opts">${rest.map(row).join('')}</div>`:`<p class="q-none">${S.repeat==='all'?'Poi si ricomincia da capo':'Nessun altro brano'}</p>`);
   if(cur)paintArt(el.querySelector('.q-cur .art'),cur);el.querySelectorAll('.qr').forEach(e=>paintArt(e.firstElementChild,S.byId.get(e.dataset.id)));queueBar();sh.scrollTop=y;
   /* le righe scivolano al posto nuovo invece di comparirci */
-  if(was.size&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const seen=new Set();el.querySelectorAll('.qr').forEach(e=>{const id=e.dataset.id;if(seen.has(id))return;seen.add(id);const n=e.getBoundingClientRect().top,o=was.get(id);
+  if(was.size&&!CALM()){const seen=new Set();el.querySelectorAll('.qr').forEach(e=>{const id=e.dataset.id;if(seen.has(id))return;seen.add(id);const n=e.getBoundingClientRect().top,o=was.get(id);
     if(o==null){if(n<innerHeight)e.animate([{opacity:0},{opacity:1}],{duration:220});return}const d=o-n;if(Math.abs(d)>1&&(n<innerHeight&&n>-64||o<innerHeight&&o>-64))e.animate([{transform:`translateY(${Math.max(-innerHeight,Math.min(innerHeight,d))}px)`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'})})}
   const on=(q,f)=>{const b=el.querySelector(q);if(b)b.onclick=f};
   on('#qCur',()=>closeSheet());on('#clrUp',()=>{S.up=[];queueChanged()});
@@ -2869,10 +2872,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=145;
+const APP_NUM=146;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20261230091118';
+const APP_VER='20261230091905';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -2983,7 +2986,7 @@ var tabStop=()=>{},tabEdge=()=>false;
       if(Math.abs(window.scrollY-q.target)>.5)window.scrollTo(0,q.target)}
     else{SG.style.setProperty('--i',Math.max(0,tabsOn().indexOf(S.tab)));if(TABS[S.tab])title(S.tab,1);document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab)))}
     if(q.el)q.el.remove()};
-  const settle=(go,sp)=>{const q=g;g=null;cancelAnimationFrame(raf);g=q;draw();g=null;const D=go?q.w-Math.abs(q.at):Math.abs(q.at);if(D<1||matchMedia('(prefers-reduced-motion:reduce)').matches){done(q,go);return}
+  const settle=(go,sp)=>{const q=g;g=null;cancelAnimationFrame(raf);g=q;draw();g=null;const D=go?q.w-Math.abs(q.at):Math.abs(q.at);if(D<1||CALM()){done(q,go);return}
     const ms=Math.round(go?Math.max(210,Math.min(340,D/Math.max(sp,.8)*1.5)):Math.max(200,Math.min(320,D*2))),ez=go?goOn(sp,ms,D):'cubic-bezier(.32,.72,0,1)';
     [P,q.el].forEach(e=>{if(e)e.style.transition=`transform ${ms}ms ${ez}`});void P.offsetWidth;P.style.transform=`translate3d(${go?-q.d*q.w:0}px,0,0)`;
     if(q.el){q.el.style.transform=`translate3d(${go?0:q.d*q.w}px,0,0)`;SG.style.setProperty('--sd',ms+'ms');SG.style.setProperty('--se',ez);SG.classList.remove('drag');SG.style.setProperty('--i',go?q.i+q.d:q.i);
