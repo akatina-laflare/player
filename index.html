@@ -550,13 +550,13 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 /* ===== colore della copertina in "In riproduzione": dall'alto sfuma nello sfondo di sempre. --t1 e --t2 li calcola tint(); senza copertina restano neutri */
 @property --t1{syntax:"<color>";inherits:false;initial-value:transparent}
 @property --t2{syntax:"<color>";inherits:false;initial-value:transparent}
-.np{background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 42%,transparent 88%) var(--np-bg);transition:transform .4s var(--ios),visibility 0s .4s,--t1 .6s ease,--t2 .6s ease}
+/* in cima parte dal colore della striscia dell'orologio, che così non deve mai cambiare: a ricolorarla iOS ci mette un attimo e si vedeva */
+.np{--st:env(safe-area-inset-top,0px);background:linear-gradient(180deg,transparent var(--st),color-mix(in srgb,var(--t1) 55%,transparent) calc(var(--st) + 44px),var(--t1) calc(var(--st) + 120px),var(--t2) 46%,transparent 88%) var(--np-bg);transition:transform .4s var(--ios),visibility 0s .4s,--t1 .6s ease,--t2 .6s ease}
 .np.open{transition:transform .45s var(--ios),visibility 0s,--t1 .6s ease,--t2 .6s ease}
 /* sotto il dito niente transizioni: la schermata deve stare attaccata, non inseguirlo */
 .np.drag{transition:none}@media (prefers-reduced-motion:reduce){.np,.np.open{transition:none}}
 .np.tinted{--np-muted:rgba(21,19,24,.62);--np-track:rgba(21,19,24,.18);--np-chip:rgba(21,19,24,.07)}
 .np.tinted.dk{--np-muted:rgba(255,255,255,.66);--np-track:rgba(255,255,255,.22);--np-chip:rgba(255,255,255,.12)}
-.topband{background-color:var(--band,var(--bg))}
 /* ===== computer: cartelle a sinistra, elenco a colonne, comandi in una barra larga. Solo con il mouse e con spazio: telefono e iPad non cambiano */
 .side,.dk-only,.row .dc{display:none}
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
@@ -621,7 +621,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .cov-tinta .cover-note{color:rgba(255,255,255,.9)}
 .mini.tn{background:var(--mb)!important}
 .fold #h1{visibility:hidden}.fold #count{display:none}
-.fold .wrap::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1*env(safe-area-inset-top,0px));height:calc(560px + env(safe-area-inset-top,0px));background:linear-gradient(var(--fc,transparent),transparent);pointer-events:none}
+.fold .wrap::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1*env(safe-area-inset-top,0px));height:calc(560px + env(safe-area-inset-top,0px));background:linear-gradient(transparent env(safe-area-inset-top,0px),color-mix(in srgb,var(--fc,transparent) 55%,transparent) calc(env(safe-area-inset-top,0px) + 44px),var(--fc,transparent) calc(env(safe-area-inset-top,0px) + 120px),transparent);pointer-events:none}
+.fold .navbar::before{background:linear-gradient(var(--top0) env(safe-area-inset-top,0px),var(--bg))}:root{--top0:#fff}:root[data-theme=dark]{--top0:#000}@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--top0:#000}}
 .fold .top{padding-bottom:0}.fold .top-row{margin-top:-37px;pointer-events:none}.fold .top-btns{pointer-events:auto}
 .fold .fhead{flex-direction:column;align-items:center;text-align:center;gap:16px;margin:10px 0 14px}.fold .fhead[hidden]{display:none}
 .fold .fhead .art{width:min(216px,56vw);height:min(216px,56vw);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.28)}
@@ -629,7 +630,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .fold #songTools:not([hidden]){display:flex;flex-direction:column}.fold #songTools .actions{order:-1;margin:0 0 12px}
 .fold #songTools .pill,.fold #songTools .search,.fold #songTools .sortb{background:color-mix(in srgb,var(--raised) 62%,transparent)}
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
-  .fold .wrap::before{height:440px}.fold .top-row{margin-top:0;min-height:30px}
+  .np{background:linear-gradient(180deg,var(--t1) 0%,var(--t2) 42%,transparent 88%) var(--np-bg)}
+  .fold .wrap::before{height:440px;background:linear-gradient(var(--fc,transparent),transparent)}.fold .navbar::before{background:var(--bg)}.fold .top-row{margin-top:0;min-height:30px}
   .fold .fhead{flex-direction:row;align-items:flex-start;text-align:left;gap:28px;margin:8px 0 26px}.fold .fhead .art{width:210px;height:210px}
   .fold .fhead .info{align-items:flex-start;justify-content:flex-end;height:150px;flex:1;gap:8px}.fhead .ft{font-size:42px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fold #pane{position:relative}.fold #songTools:not([hidden]){flex-direction:row;top:176px;right:auto!important;left:238px}.fold #songTools .actions{order:0;margin:0}
@@ -864,7 +866,7 @@ const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',glass:
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme='HOST0'in window?window.HOST0:document.documentElement.getAttribute('data-theme');/* quello di partenza, non quello messo in anticipo qui sopra */
 /* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
-let bandC='',bandTint='';function statusBar(){const c=bandTint||(darkNow()?'#000000':'#ffffff');/* solo sulla striscia: messo sulla pagina intera faceva ricalcolare tutte le righe */{const b=$('topBand');if(b)b.style.setProperty('--band',c)}if(bandC!==c){const b=$('topBand');if(bandC&&b)b.replaceWith(b.cloneNode(false));bandC=c}document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
+let bandC='';function statusBar(){const c=darkNow()?'#000000':'#ffffff';if(bandC!==c){const b=$('topBand');if(bandC&&b)b.replaceWith(b.cloneNode(false));bandC=c}document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
 /* una chiamata o il ritorno dallo sfondo possono far tornare iOS al colore di partenza della striscia: glielo ridico. Lo stesso valore verrebbe ignorato, quindi passo per una tinta quasi uguale */
 let barA=0;function barAgain(){if(document.hidden)return;clearTimeout(barA);barA=setTimeout(()=>{if(document.hidden)return;
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=darkNow()?'#010101':'#fefefe'});requestAnimationFrame(()=>requestAnimationFrame(()=>{statusBar()}))},120)}
@@ -1617,8 +1619,8 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
 let underT=0;
-function openNp(){clearTimeout(underT);$('mini').classList.add('under');underT=setTimeout(tintBand,470);sysHud(false);$('np').classList.add('open');toastPos();$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){clearTimeout(underT);underT=setTimeout(()=>{$('mini').classList.remove('under');tintBand()},480);sysHud(true);$('np').classList.remove('open');toastPos();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');loop()}
+function openNp(){clearTimeout(underT);$('mini').classList.add('under');sysHud(false);$('np').classList.add('open');toastPos();$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
+function closeNp(){clearTimeout(underT);underT=setTimeout(()=>{$('mini').classList.remove('under')},480);sysHud(true);$('np').classList.remove('open');toastPos();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -2938,20 +2940,18 @@ const autoHS=seed=>SET.coverStyle==='tinta'?[(autoCol(seed).h+12)%360,.5]:SET.co
 function tint(t){const c=coverOf(t)||'',k=c||SET.coverStyle+'|'+seedOf(t);if(k===tintCur)return;tintCur=k;if(!c){tintHSL=autoHS(seedOf(t));tintPaint();return}tintOf(c).then(v=>{if(tintCur!==c)return;tintHSL=v;tintPaint()})}
 function tintPaint(){const n=$('np'),v=tintHSL,dk=darkNow();n.classList.toggle('tinted',!!v);n.classList.toggle('dk',dk);const M=$('mini');M.classList.toggle('tn',!!v);if(v)M.style.setProperty('--mb',dk?hex(v[0],Math.min(.5,v[1]*.7),.17):hex(v[0],Math.min(.7,v[1]),.92));
   if(v){const[h,s]=v,S1=Math.min(.68,s*.85);n._top=dk?hex(h,S1,.31):hex(h,Math.min(.75,s),.84);n.style.setProperty('--t1',n._top);n.style.setProperty('--t2',dk?hex(h,S1,.13):hex(h,Math.min(.7,s),.945))}
-  else{n._top='';n.style.removeProperty('--t1');n.style.removeProperty('--t2')}tintBand();foldPaint()}
-/* la striscia dell'orologio prende il colore in cima alla schermata aperta */
+  else{n._top='';n.style.removeProperty('--t1');n.style.removeProperty('--t2')}foldPaint()}
 /* pagina della cartella: il colore della copertina sfuma dall'alto. La barra in cima prende lo stesso colore che la pagina ha in quel punto, così non si vede lo stacco */
-const FOLD_H=560;let foldHS=null,foldBand='',foldKey='';
+const FOLD_H=560;let foldHS=null,foldKey='';
 function foldPaint(){const R=document.documentElement,on=S.tab==='folder';R.classList.toggle('fold',on);
   if(!on){foldHS=null;foldKey='';foldScroll();return}
   const c=S.covers[S.folder]||(S.tracks.find(t=>t.folder===S.folder&&t.cover)||{}).cover||'',k=S.folder+'|'+SET.coverStyle+'|'+c,put=v=>{foldHS=v;foldScroll()};
   if(k===foldKey){foldScroll();return}foldKey=k;if(c)tintOf(c).then(v=>{if(foldKey===k)put(v)});else put(autoHS(S.folder))}
-function foldScroll(){const nb=$('navbar'),W=document.querySelector('.wrap'),dk=darkNow();if(!foldHS){W.style.removeProperty('--fc');nb.style.removeProperty('--bg');if(foldBand){foldBand='';tintBand()}return}
+function foldScroll(){const nb=$('navbar'),W=document.querySelector('.wrap'),dk=darkNow();if(!foldHS){W.style.removeProperty('--fc');nb.style.removeProperty('--bg');return}
   const c=dk?hex(foldHS[0],Math.min(.6,foldHS[1]*.8),.3):hex(foldHS[0],Math.min(.75,foldHS[1]),.86),H=deskNow()?440:FOLD_H;W.style.setProperty('--fc',c);
   const k=Math.round(Math.max(0,1-window.scrollY/H)*100),at=(p,z)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*p+z*(1-p)).toString(16).padStart(2,'0')).join('');
-  nb.style.setProperty('--bg',at(k/100,dk?0:255));const b=k?at(Math.ceil(k/10)/10,dk?0:255):'';if(b!==foldBand){foldBand=b;tintBand()}}
+  nb.style.setProperty('--bg',at(k/100,dk?0:255))}
 window.addEventListener('scroll',()=>{if(foldHS)foldScroll()},{passive:true});
-function tintBand(){const c=$('np').classList.contains('open')&&$('np')._top||($('np').classList.contains('open')?'':foldBand);if(c!==bandTint){bandTint=c;statusBar()}}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>tintPaint());
 new MutationObserver(()=>tintPaint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -3057,10 +3057,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=151;
+const APP_NUM=152;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20270101190000';
+const APP_VER='20270101200000';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
