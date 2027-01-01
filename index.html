@@ -262,6 +262,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .chip{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;min-width:48px;height:44px;padding:0 10px;border-radius:22px;color:var(--np-muted);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .chip svg{width:22px;height:22px}
 .chip.on{color:var(--accent);background:var(--np-chip)}
+#npTools.on{color:var(--accent)!important;background:var(--np-chip)}
 #repL,#speedBtn,#abBtn,#timerBtn{display:none}
 #rep.one::after{content:"1";position:absolute;top:6px;right:8px;font-size:9px;font-weight:800;color:var(--accent)}
 #timerL:not(:empty){margin-left:2px}
@@ -655,7 +656,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .glass .np-head .ib,.glass .np-title .ib,.glass .np .chip,.glass .np .ctrl{background:linear-gradient(160deg,var(--np-g1),var(--np-g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl)}
 .glass .np{--np-g1:rgba(255,255,255,.72);--np-g2:rgba(255,255,255,.36)}.glass .np.dk{--np-g1:rgba(255,255,255,.17);--np-g2:rgba(255,255,255,.05)}
 .glass .np-title .ib{width:40px;height:40px;margin-left:8px}.glass .np .chip{width:50px;min-width:50px;height:50px;padding:0;border-radius:50%}.glass .np .ctrl{border-radius:46px;padding:2px 8px}
-.glass .np .chip.on{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 30%,var(--np-g1)),var(--np-g2))}
+.glass .np .chip.on,.glass #npTools.on{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 30%,var(--np-g1)),var(--np-g2))}
 @media (min-width:900px) and (hover:hover) and (pointer:fine){
   .mini,.mini.compact,.mini.compact:has(.open:active){transform:none;bottom:16px;border-radius:24px}.selecting .mini.mini.mini{transform:translateY(calc(100% + 50px))}
   :root{--sw:236px}.side{left:12px;top:12px;bottom:12px;width:212px;border:0;border-radius:22px;padding:14px 10px 10px;box-shadow:inset 0 0 0 1px var(--gl),var(--gs)}
@@ -763,7 +764,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     <div class="np-head">
       <button class="ib" id="closeNp" aria-label="Chiudi"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
       <span class="np-label" id="npFrom">In riproduzione</span>
-      <button class="ib" id="queueBtn" aria-label="Coda"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h8"/><path d="M18 14v6l4-3z" fill="currentColor"/></svg></button>
+      <button class="ib" id="npTools" aria-label="Velocità, timer e loop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
     </div>
     <div class="art big" id="bigArt"></div>
     <div class="np-title">
@@ -793,7 +794,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
       <button class="chip" id="timerBtn" aria-label="Timer di spegnimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="timerL"></span></button>
       <button class="chip" id="abBtn"><span id="abL">Loop A-B</span></button>
       <button class="chip" id="jamNp" aria-label="Jam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.6 14.6c2.5.3 4.4 2.2 4.4 4.9"/></svg></button>
-      <button class="chip" id="npTools" aria-label="Velocità e loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span id="toolsL"></span></button>
+      <button class="chip" id="queueBtn" aria-label="Coda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h8"/><path d="M18 14v6l4-3z" fill="currentColor"/></svg></button>
     </div>
     <button class="np-peek" id="npPeek" aria-label="Mostra i prossimi brani" aria-expanded="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg><span>Prossimi</span></button>
    </div>
@@ -3057,10 +3058,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=153;
+const APP_NUM=154;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20270101201000';
+const APP_VER='20270101203000';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
