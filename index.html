@@ -648,7 +648,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
 .glass .mini::before,.glass .mini::after{display:none}.mini{border-radius:30px}
 .glass .mini{backdrop-filter:blur(14px) saturate(1.9);-webkit-backdrop-filter:blur(14px) saturate(1.9)}
 /* coperta dalla schermata del brano la barra non sfoca nulla: il gesto per chiuderla resta leggero */
-.glass .mini.under{backdrop-filter:none;-webkit-backdrop-filter:none}
+.glass .mini.under{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--mb,var(--n-bg))!important}
 .glass .top-btns .ib,.glass #navBack{background:linear-gradient(160deg,var(--g1),var(--g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl),0 3px 10px rgba(0,0,0,.10)}
 .glass .np-head .ib,.glass .np-title .ib,.glass .np .chip,.glass .np .ctrl{background:linear-gradient(160deg,var(--np-g1),var(--np-g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl)}
 .glass .np{--np-g1:rgba(255,255,255,.72);--np-g2:rgba(255,255,255,.36)}.glass .np.dk{--np-g1:rgba(255,255,255,.17);--np-g2:rgba(255,255,255,.05)}
@@ -864,7 +864,7 @@ const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',glass:
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme='HOST0'in window?window.HOST0:document.documentElement.getAttribute('data-theme');/* quello di partenza, non quello messo in anticipo qui sopra */
 /* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
-let bandC='',bandTint='';function statusBar(){const c=bandTint||(darkNow()?'#000000':'#ffffff');document.documentElement.style.setProperty('--band',c);if(bandC!==c){const b=$('topBand');if(bandC&&b)b.replaceWith(b.cloneNode(false));bandC=c}document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
+let bandC='',bandTint='';function statusBar(){const c=bandTint||(darkNow()?'#000000':'#ffffff');/* solo sulla striscia: messo sulla pagina intera faceva ricalcolare tutte le righe */{const b=$('topBand');if(b)b.style.setProperty('--band',c)}if(bandC!==c){const b=$('topBand');if(bandC&&b)b.replaceWith(b.cloneNode(false));bandC=c}document.querySelectorAll('meta[name=theme-color]').forEach(m=>{if(m.content!==c)m.content=c})}
 /* una chiamata o il ritorno dallo sfondo possono far tornare iOS al colore di partenza della striscia: glielo ridico. Lo stesso valore verrebbe ignorato, quindi passo per una tinta quasi uguale */
 let barA=0;function barAgain(){if(document.hidden)return;clearTimeout(barA);barA=setTimeout(()=>{if(document.hidden)return;
   document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=darkNow()?'#010101':'#fefefe'});requestAnimationFrame(()=>requestAnimationFrame(()=>{statusBar()}))},120)}
@@ -1617,8 +1617,8 @@ function setMedia(t){try{if(!('mediaSession'in navigator))return;const a=artPNG(
 /* a schermata grande aperta il volume è il nostro cursore, altrove quello di iOS */
 const sysHud=on=>{if(native&&audio.hud)audio.hud(on)};
 let underT=0;
-function openNp(){clearTimeout(underT);underT=setTimeout(()=>$('mini').classList.add('under'),460);setTimeout(tintBand,260);sysHud(false);$('np').classList.add('open');toastPos();$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
-function closeNp(){clearTimeout(underT);underT=setTimeout(()=>$('mini').classList.remove('under'),480);sysHud(true);$('np').classList.remove('open');toastPos();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');tintBand();loop()}
+function openNp(){clearTimeout(underT);$('mini').classList.add('under');underT=setTimeout(tintBand,470);sysHud(false);$('np').classList.add('open');toastPos();$('np').setAttribute('aria-hidden','false');requestAnimationFrame(()=>drawWave());loop()}
+function closeNp(){clearTimeout(underT);underT=setTimeout(()=>{$('mini').classList.remove('under');tintBand()},480);sysHud(true);$('np').classList.remove('open');toastPos();setTimeout(()=>{if(!$('np').classList.contains('open'))$('npIn').scrollTop=0},440);$('np').setAttribute('aria-hidden','true');loop()}
 
 /* trascinamento sulla forma d'onda */
 const wv=$('wave'),zone=$('scrubZone');
@@ -1654,7 +1654,7 @@ const goOn=(v,ms,D)=>`cubic-bezier(.36,${Math.min(.94,.36*Math.max(.25,Math.min(
     if(!st.dir){/* fermo subito lo scorrimento della pagina: altrimenti i due movimenti si sommano */
       if(st.top&&dy>0&&dy>=Math.abs(dx)&&e.cancelable)e.preventDefault();
       if(Math.abs(dx)<5&&Math.abs(dy)<5)return;st.dir=Math.abs(dy)>=Math.abs(dx)?'v':'h';
-      if(st.dir==='v'&&dy>0&&st.top){st.drag=true;st.y=t.clientY;clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px 18px 0 0'}}
+      if(st.dir==='v'&&dy>0&&st.top){st.drag=true;st.y=t.clientY;clearTimeout(clr);np.style.transition='';np.classList.add('drag');np.style.borderRadius='18px'/* uguale su tutti gli angoli: il ritaglio lo fa la parte grafica, senza maschere */}}
     if(!st.drag){st=null;return}if(e.cancelable)e.preventDefault();
     const dt=e.timeStamp-st.lt;if(dt>0){st.v=(t.clientY-st.ly)/dt*.75+st.v*.25;st.ly=t.clientY;st.lt=e.timeStamp}
     st.dy=Math.max(0,t.clientY-st.y);if(!raf)raf=requestAnimationFrame(paint)},{passive:false});
@@ -3057,10 +3057,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=150;
+const APP_NUM=151;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20270101180000';
+const APP_VER='20270101190000';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
