@@ -614,6 +614,25 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   .up-item{padding:7px 8px;margin-inline:-8px;width:calc(100% + 16px)}.up-item:hover{background:var(--np-chip)}
 }
 @media (min-width:900px) and (max-width:1060px) and (hover:hover) and (pointer:fine){.row .meta{grid-template-columns:minmax(0,1fr) minmax(0,110px) 0 20px 20px 48px 36px auto}.row .d2{display:none}#mVol{width:84px}}
+
+/* ===== copertine automatiche a colori, pagina della cartella, barra in basso tinta ===== */
+.cov-tinta .cover-note{color:rgba(255,255,255,.9)}
+.mini.tn{background:var(--mb)!important}
+.fold #h1{visibility:hidden}.fold #count{display:none}
+.fold .wrap::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-1*env(safe-area-inset-top,0px));height:calc(560px + env(safe-area-inset-top,0px));background:linear-gradient(var(--fc,transparent),transparent);pointer-events:none}
+.fold .top{padding-bottom:0}.fold .top-row{margin-top:-37px;pointer-events:none}.fold .top-btns{pointer-events:auto}
+.fold .fhead{flex-direction:column;align-items:center;text-align:center;gap:16px;margin:10px 0 14px}.fold .fhead[hidden]{display:none}
+.fold .fhead .art{width:min(216px,56vw);height:min(216px,56vw);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.fold .fhead .info{align-items:center;max-width:100%}.fhead .ft{font:700 26px/1.15 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}.fhead .fs{font-size:15px;color:color-mix(in srgb,var(--fg) 66%,transparent)}
+.fold #songTools:not([hidden]){display:flex;flex-direction:column}.fold #songTools .actions{order:-1;margin:0 0 12px}
+.fold #songTools .pill,.fold #songTools .search,.fold #songTools .sortb{background:color-mix(in srgb,var(--raised) 62%,transparent)}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  .fold .wrap::before{height:440px}.fold .top-row{margin-top:0;min-height:30px}
+  .fold .fhead{flex-direction:row;align-items:flex-start;text-align:left;gap:28px;margin:8px 0 26px}.fold .fhead .art{width:210px;height:210px}
+  .fold .fhead .info{align-items:flex-start;justify-content:flex-end;height:150px;flex:1;gap:8px}.fhead .ft{font-size:42px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fold #pane{position:relative}.fold #songTools:not([hidden]){flex-direction:row;top:176px;right:auto!important;left:238px}.fold #songTools .actions{order:0;margin:0}
+  .fold #songTools #playAll{background:var(--accent)}
+}
 </style>
 
 <div class="topband" id="topBand" aria-hidden="true"></div>
@@ -814,7 +833,7 @@ const ICON={cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 /* ================= impostazioni ================= */
 const ACCENTS={rosso:'#e2465f',ambra:'#d98a2b',blu:'#3d7be0',verde:'#2f9e6b',viola:'#8a5cd6',grafite:'#6f6a78'};
 const SORTS={added:'Recenti',title:'Titolo',folder:'Cartella',duration:'Durata',plays:'Più ascoltati'};
-const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
+const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'tinta',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme='HOST0'in window?window.HOST0:document.documentElement.getAttribute('data-theme');/* quello di partenza, non quello messo in anticipo qui sopra */
 /* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
@@ -828,7 +847,7 @@ function applySettings(){
   const r=document.documentElement;
   if(SET.theme==='auto'){if(hostTheme)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',SET.theme);
   r.style.setProperty('--accent',ACCENTS[SET.accent]||ACCENTS.rosso);
-  SET.tech=false;$('techCard').hidden=true;r.classList.toggle('cov-classica',SET.coverStyle==='classica');statusBar();
+  SET.tech=false;$('techCard').hidden=true;r.classList.toggle('cov-classica',SET.coverStyle==='classica');r.classList.toggle('cov-tinta',SET.coverStyle==='tinta');statusBar();
 }
 
 /* ================= stato ================= */
@@ -913,8 +932,11 @@ function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h
 
 /* ================= copertine ================= */
 const darkNow=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-function palette(seed){if(SET.coverStyle==='classica'){const c=darkNow()?'#2a292f':'#e9e9ec';return[c,c,c]}if(SET.coverStyle==='grafite')return['hsl(260 6% 52%)','hsl(260 6% 36%)','hsl(260 6% 20%)'];const a=hash(seed)%360;return[`hsl(${a} 28% 50%)`,`hsl(${a} 24% 36%)`,`hsl(${a} 20% 22%)`]}
-const gradient=seed=>{if(SET.coverStyle==='classica')return'var(--cov-bg)';const[p,q,r]=palette(seed);return`radial-gradient(circle at 25% 20%,${p},transparent 60%),radial-gradient(circle at 85% 80%,${q},transparent 65%),${r}`};
+function palette(seed){if(SET.coverStyle==='classica'){const c=darkNow()?'#2a292f':'#e9e9ec';return[c,c,c]}if(SET.coverStyle==='grafite')return['hsl(260 6% 52%)','hsl(260 6% 36%)','hsl(260 6% 20%)'];const{h,h2}=autoCol(seed);return[`hsl(${h} 55% 56%)`,`hsl(${h2} 52% 24%)`,`hsl(${h2} 70% 74%)`]}
+/* stile Colori: due tinte vicine e un punto luce, sempre gli stessi per lo stesso file, quindi anche dopo averlo rinominato e uguali su telefono e Mac */
+function autoCol(seed){const H=hash(seed||''),r=i=>((Math.imul(H^Math.imul(i,2654435761),1597334677)>>>0)%1000)/1000,h=Math.floor(r(1)*360);return{h,h2:Math.round(h+25+r(2)*35)%360,x:15+Math.round(r(3)*70),y:Math.round(r(4)*40)}}
+const seedOf=t=>t&&(t.file||t.name)||'';
+const gradient=seed=>{if(SET.coverStyle==='classica')return'var(--cov-bg)';if(SET.coverStyle==='tinta'){const{h2,x,y}=autoCol(seed),[p,q]=palette(seed);return`radial-gradient(circle at ${x}% ${y}%,hsl(${h2} 70% 74% / .75),hsl(${h2} 70% 74% / 0) 75%),linear-gradient(135deg,${p},${q})`}const[p,q,r]=palette(seed);return`radial-gradient(circle at 25% 20%,${p},transparent 60%),radial-gradient(circle at 85% 80%,${q},transparent 65%),${r}`};
 const coverOf=t=>t?(t.cover||(t.f0&&S.covers[t.f0])||S.covers[t.folder]||null):null;
 /* le copertine sono salvate come testo lungo: per disegnarle uso un indirizzo breve, uno per immagine, condiviso da tutte le righe */
 const artUrls=new Map();
@@ -926,13 +948,14 @@ function noteArt(){if(SET.coverStyle!=='grafite')return'';if(!noteUrl){try{const
 const artBg=(c,seed)=>c?`url('${artUrl(c)}') center/cover`:gradient(seed||'');
 /* ridisegna solo se la copertina è cambiata davvero */
 function setArt(el,c,seed){const k=artBg(c,seed);if(el._art===k)return;el._art=k;el.style.background=k;el.innerHTML=c?'':ICON.note}
-function paintArt(el,t,seed){setArt(el,coverOf(t),seed||t&&t.name)}
+function paintArt(el,t,seed){setArt(el,coverOf(t),seed||seedOf(t))}
 function paintFolderArt(el,f){const c=S.covers[f]||(S.tracks.find(t=>t.folder===f&&t.cover)||{}).cover;setArt(el,c,f)}
 const artMemo={};
-function artPNG(t){const c=coverOf(t);if(c)return c;const mk=SET.coverStyle==='tinta'?null:SET.coverStyle+'|'+darkNow();if(mk&&artMemo[mk])return artMemo[mk];try{const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');const[p,q,r]=palette(t.name);
-  x.fillStyle=r;x.fillRect(0,0,512,512);let g=x.createRadialGradient(128,100,0,128,100,330);g.addColorStop(0,p);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,512,512);
-  g=x.createRadialGradient(435,410,0,435,410,360);g.addColorStop(0,q);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,512,512);
-  x.translate(148,148);x.scale(216/24,216/24);x.fillStyle=SET.coverStyle==='classica'?(darkNow()?'#636268':'#b3b3b8'):'rgba(255,255,255,.6)';
+function artPNG(t){const c=coverOf(t);if(c)return c;const mk=SET.coverStyle==='tinta'?null:SET.coverStyle+'|'+darkNow();if(mk&&artMemo[mk])return artMemo[mk];try{const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');const[p,q,r]=palette(seedOf(t));let g;
+  if(SET.coverStyle==='tinta'){const k=autoCol(seedOf(t));g=x.createLinearGradient(0,0,512,512);g.addColorStop(0,p);g.addColorStop(1,q);x.fillStyle=g;x.fillRect(0,0,512,512);const X=k.x*5.12,Y=k.y*5.12;g=x.createRadialGradient(X,Y,0,X,Y,.75*Math.hypot(Math.max(X,512-X),Math.max(Y,512-Y)));g.addColorStop(0,`hsla(${k.h2},70%,74%,.75)`);g.addColorStop(1,`hsla(${k.h2},70%,74%,0)`);x.fillStyle=g;x.fillRect(0,0,512,512)}else{
+  x.fillStyle=r;x.fillRect(0,0,512,512);g=x.createRadialGradient(128,100,0,128,100,330);g.addColorStop(0,p);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,512,512);
+  g=x.createRadialGradient(435,410,0,435,410,360);g.addColorStop(0,q);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,512,512)}
+  x.translate(148,148);x.scale(216/24,216/24);x.fillStyle=SET.coverStyle==='classica'?(darkNow()?'#636268':'#b3b3b8'):SET.coverStyle==='tinta'?'rgba(255,255,255,.9)':'rgba(255,255,255,.6)';
   x.fill(new Path2D('M19.2 3.1c.45-.1.8.2.8.65V15.4c0 1.55-1.45 2.75-3.15 2.75-1.45 0-2.45-.85-2.45-2 0-1.35 1.25-2.2 2.75-2.45l.85-.15c.3-.05.45-.25.45-.55V7.6L10.4 9.05v8.6c0 1.55-1.45 2.75-3.15 2.75-1.45 0-2.45-.85-2.45-2 0-1.35 1.25-2.2 2.75-2.45l.85-.15c.3-.05.45-.25.45-.55V5.85c0-.45.3-.8.75-.9z'));const out=cv.toDataURL('image/png');if(mk)artMemo[mk]=out;return out}catch(e){return''}}
 function imgToData(file,size=600){return new Promise(res=>{const u=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{try{const s=Math.min(img.naturalWidth,img.naturalHeight);const c=document.createElement('canvas');c.width=c.height=size;
@@ -1157,7 +1180,7 @@ function folders(){const m=new Map();for(const t of lib()){if(!t.folder)continue
 function techLine(t){const i=t.info||{};if(!SET.tech)return'';if(i.fmt==='WAV'&&i.bits)return`WAV ${i.bits}-bit${i.float?' float':''}`;if(i.lossless)return i.fmt+' lossless';return i.kbps?`${i.fmt} ${i.kbps} kbps`:i.fmt||''}
 function rowHTML(t){const c=coverOf(t),sub=[S.tab!=='folder'?folLab(t):null,t.duration?fmt(t.duration):null,techLine(t)].filter(Boolean).join(' · ');
   return`<li class="row" data-id="${t.id}" role="button" tabindex="0">
-    <div class="art" data-art="${t.id}" style="background:${!c&&noteArt()?`url('${noteArt()}') center/cover`:artBg(c,t.name)}">${c||noteArt()?'':ICON.note}</div>
+    <div class="art" data-art="${t.id}" style="background:${!c&&noteArt()?`url('${noteArt()}') center/cover`:artBg(c,seedOf(t))}">${c||noteArt()?'':ICON.note}</div>
     <div class="meta"><div class="txt"><div class="t">${esc(t.name)}</div><div class="s">${t.demo?'<span class="tag">Esempio</span>':''}${esc(sub)}</div></div>
     <span class="dc d1">${S.tab==='folder'?'':esc(folLab(t))}</span><span class="dc d2">${esc(techLine(t))}</span><span class="dc d3">${t.duration?fmt(t.duration):''}</span>
     ${isCloud(t)&&t.offline?`<span class="s" aria-label="Scaricato ${SUL}" title="Scaricato ${SUL}">${ICON.down}</span>`:''}${t.fav?`<span class="heart" aria-label="Preferito">${ICON.heart(14,true)}</span>`:''}
@@ -1180,7 +1203,7 @@ function azKey(n){const c=(String(n||'').trim().normalize('NFD')[0]||'').toUpper
 function azSync(){const A=$('az'),byName=S.tab==='folder'?fSort()==='title':(S.tab==='songs'||S.tab==='favs')&&SET.sort==='title';
   const m=new Map();if(byName&&!S.query.trim()&&!$('list').hidden&&S.visible.length>=15)for(const id of S.visible){const t=S.byId.get(id),k=t&&azKey(t.name);if(k&&!m.has(k))m.set(k,id)}
   A._m=m;A.hidden=m.size<4;const h=A.hidden?'':[...m.keys()].map(k=>`<span data-k="${k}"><b>${k}</b></span>`).join('');if(A._h!==h){A._h=h;A.innerHTML=h}}
-function render(){document.documentElement.classList.remove('b0','b0x');if(typeof navReady!=='undefined'&&navReady)requestAnimationFrame(()=>navFit());renderLib();azSync();sideSync()}
+function render(){document.documentElement.classList.remove('b0','b0x');if(typeof navReady!=='undefined'&&navReady)requestAnimationFrame(()=>navFit());renderLib();azSync();sideSync();foldPaint()}
 const ADD_SVG='<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 const tabName=k=>k==='favs'?'Preferiti':k==='folders'?'Cartelle':k==='playlists'?'Playlist':deskNow()?'Brani':'Libreria';
 /* contenuto delle schede a riquadri: conteggio e carte */
@@ -1207,7 +1230,8 @@ function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab
   G.hidden=true;L.hidden=false;$('songTools').hidden=false;
   const v=visibleTracks();S.visible=v.map(t=>t.id);
   if(inFolder){const ts=lib().filter(t=>t.folder===S.folder);FH.hidden=false;
-    FH.innerHTML=`<div class="art" id="fArt"></div><div class="info">${S.folder.includes('/')?`<div class="path">${esc(S.folder.split('/').slice(0,-1).join(' › '))}</div>`:''}</div>`;
+    const fm=Math.round(ts.reduce((a,t)=>a+(t.duration||0),0)/60),fd=fm<1?'':fm<60?fm+' min':Math.floor(fm/60)+' h'+(fm%60?' '+fm%60+' min':'');
+    FH.innerHTML=`<div class="art" id="fArt"></div><div class="info">${S.folder.includes('/')?`<div class="path">${esc(S.folder.split('/').slice(0,-1).join(' › '))}</div>`:''}<div class="ft">${esc(lastSeg(S.folder))}</div><div class="fs">${ts.length} ${ts.length===1?'brano':'brani'}${fd?' · '+fd:''}</div></div>`;
     paintFolderArt($('fArt'),S.folder)}else FH.hidden=true;
   $('count').textContent=v.length?`${v.length} ${v.length===1?'brano':'brani'}`:'';
   $('playAll').disabled=$('shufAll').disabled=!v.length;
@@ -1939,7 +1963,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
     <div class="sec">Colore</div>
     <div class="swatches" role="group" aria-label="Colore">${Object.entries(ACCENTS).map(([k,c])=>`<button class="sw" data-acc="${k}" aria-label="${k}" aria-pressed="${SET.accent===k}" style="background:${c}"></button>`).join('')}</div>
     <div class="sec">Copertine</div>
-    ${seg('coverStyle',[['grafite','Grafite'],['classica','Classica'],['tinta','Colori']])}
+    ${seg('coverStyle',[['tinta','Colori'],['grafite','Grafite'],['classica','Classica']])}
     <p class="note">Puoi cambiare la copertina di un brano o di una cartella dal suo menu ···. Un'immagine messa nella cartella (per esempio cover.jpg) vale per tutti i suoi brani.</p>`],
   tabs:['Schede','main',()=>`<div class="sec">Schede in alto</div>
     <div class="opts" id="tabSet"></div>
@@ -2880,12 +2904,24 @@ function tintOf(c){let p=tints.get(c);if(p)return p;p=new Promise(ok=>{const i=n
     if(!tot||W(n)/tot<.03){ok([0,0]);return}ok([(Math.atan2(q[2],q[1])*180/Math.PI+360)%360,q[3]/q[0]])}catch(e){ok(null)}};i.src=artUrl(c)});
   tints.set(c,p);if(tints.size>80)tints.delete(tints.keys().next().value);return p}
 const hex=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
-function tint(t){const c=coverOf(t)||'';if(c===tintCur)return;tintCur=c;if(!c){tintHSL=null;tintPaint();return}tintOf(c).then(v=>{if(tintCur!==c)return;tintHSL=v;tintPaint()})}
-function tintPaint(){const n=$('np'),v=tintHSL,dk=darkNow();n.classList.toggle('tinted',!!v);n.classList.toggle('dk',dk);
+const autoHS=seed=>SET.coverStyle==='tinta'?[(autoCol(seed).h+12)%360,.5]:null;
+function tint(t){const c=coverOf(t)||'',k=c||SET.coverStyle+'|'+seedOf(t);if(k===tintCur)return;tintCur=k;if(!c){tintHSL=autoHS(seedOf(t));tintPaint();return}tintOf(c).then(v=>{if(tintCur!==c)return;tintHSL=v;tintPaint()})}
+function tintPaint(){const n=$('np'),v=tintHSL,dk=darkNow();n.classList.toggle('tinted',!!v);n.classList.toggle('dk',dk);const M=$('mini');M.classList.toggle('tn',!!v);if(v)M.style.setProperty('--mb',dk?hex(v[0],Math.min(.5,v[1]*.7),.17):hex(v[0],Math.min(.7,v[1]),.92));
   if(v){const[h,s]=v,S1=Math.min(.68,s*.85);n._top=dk?hex(h,S1,.31):hex(h,Math.min(.75,s),.84);n.style.setProperty('--t1',n._top);n.style.setProperty('--t2',dk?hex(h,S1,.13):hex(h,Math.min(.7,s),.945))}
-  else{n._top='';n.style.removeProperty('--t1');n.style.removeProperty('--t2')}tintBand()}
+  else{n._top='';n.style.removeProperty('--t1');n.style.removeProperty('--t2')}tintBand();foldPaint()}
 /* la striscia dell'orologio prende il colore in cima alla schermata aperta */
-function tintBand(){const c=$('np').classList.contains('open')&&$('np')._top||'';if(c!==bandTint){bandTint=c;statusBar()}}
+/* pagina della cartella: il colore della copertina sfuma dall'alto. La barra in cima prende lo stesso colore che la pagina ha in quel punto, così non si vede lo stacco */
+const FOLD_H=560;let foldHS=null,foldBand='',foldKey='';
+function foldPaint(){const R=document.documentElement,on=S.tab==='folder';R.classList.toggle('fold',on);
+  if(!on){foldHS=null;foldKey='';foldScroll();return}
+  const c=S.covers[S.folder]||(S.tracks.find(t=>t.folder===S.folder&&t.cover)||{}).cover||'',k=S.folder+'|'+SET.coverStyle+'|'+c,put=v=>{foldHS=v;foldScroll()};
+  if(k===foldKey){foldScroll();return}foldKey=k;if(c)tintOf(c).then(v=>{if(foldKey===k)put(v)});else put(autoHS(S.folder))}
+function foldScroll(){const nb=$('navbar'),W=document.querySelector('.wrap'),dk=darkNow();if(!foldHS){W.style.removeProperty('--fc');nb.style.removeProperty('--bg');if(foldBand){foldBand='';tintBand()}return}
+  const c=dk?hex(foldHS[0],Math.min(.6,foldHS[1]*.8),.3):hex(foldHS[0],Math.min(.75,foldHS[1]),.86),H=deskNow()?440:FOLD_H;W.style.setProperty('--fc',c);
+  const k=Math.round(Math.max(0,1-window.scrollY/H)*100),at=(p,z)=>'#'+[1,3,5].map(i=>Math.round(parseInt(c.substr(i,2),16)*p+z*(1-p)).toString(16).padStart(2,'0')).join('');
+  nb.style.setProperty('--bg',at(k/100,dk?0:255));const b=k?at(Math.ceil(k/10)/10,dk?0:255):'';if(b!==foldBand){foldBand=b;tintBand()}}
+window.addEventListener('scroll',()=>{if(foldHS)foldScroll()},{passive:true});
+function tintBand(){const c=$('np').classList.contains('open')&&$('np')._top||($('np').classList.contains('open')?'':foldBand);if(c!==bandTint){bandTint=c;statusBar()}}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>tintPaint());
 new MutationObserver(()=>tintPaint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -2920,7 +2956,7 @@ var navReady=true;
 /* barra in alto legata allo scorrimento, senza tempi suoi: i pulsanti si fermano dove sono, il titolo grande sfuma in quello piccolo e lo sfondo si riempie
    prima che ci arrivi sotto qualcosa. Una dissolvenza a tempo lasciava vedere per un attimo le schede attraverso la barra */
 const navFit=(()=>{const nb=$('navbar'),h=$('h1'),R=document.documentElement;let Y=17,pin=null,last='';const cl=x=>Math.max(0,Math.min(1,x));
-  const upd=()=>{const y=window.scrollY,p=y>=Y,b=cl((y-Y)/12),t=cl((y-Y-9)/16),o=cl(1-(y-Y+12)/24),k=[p,b.toFixed(2),t.toFixed(2),o.toFixed(2)].join();if(k===last)return;last=k;
+  const upd=()=>{const y=window.scrollY,p=y>=Y,b=cl((y-Y)/12),ft=R.classList.contains('fold')&&document.querySelector('.fhead .ft'),t=ft?cl((nb.offsetHeight-ft.getBoundingClientRect().top)/20):cl((y-Y-9)/16),o=cl(1-(y-Y+12)/24),k=[p,b.toFixed(2),t.toFixed(2),o.toFixed(2)].join();if(k===last)return;last=k;
     if(p!==pin){pin=p;nb.classList.toggle('show',p);R.classList.toggle('pin',p);nb.setAttribute('aria-hidden',String(!p))}
     nb.style.setProperty('--b',b.toFixed(2));nb.style.setProperty('--t',t.toFixed(2));h.style.opacity=o===1?'':o.toFixed(2);$('folderMore').style.opacity=h.style.opacity};
   const fit=()=>{const q=$('setBtn').getBoundingClientRect(),n=$('navSet').getBoundingClientRect();if(q.height)Y=Math.max(1,Math.round(q.top+window.scrollY-n.top));upd()};
@@ -2991,10 +3027,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=147;
+const APP_NUM=148;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20270101140000';
+const APP_VER='20270101160000';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -3180,7 +3216,7 @@ function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document
   setTimeout(()=>{if(SET.coverStyle!=='tinta')artPNG({name:''})},1800);setTimeout(()=>cacheOrphans().catch(()=>{}),7000);
   if(native){audio.sync();sysHud(true)}
   /* ora Dropbox vince sui doppioni: i brani Dropbox nascosti come doppioni di Drive tornano visibili (una volta sola) */
-  if(SET.uiV!==4){SET.uiV=4;if(!SET.coverStyle||SET.coverStyle==='classica')SET.coverStyle='grafite';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
+  if(SET.uiV!==5){SET.uiV=5;SET.coverStyle='tinta';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
   if(SET.dedupeV!==2){SET.dedupeV=2;saveSet();const h=hiddenIds();if(h.some(x=>String(x).startsWith('dbx:')))ls.set('sp-hidden',JSON.stringify(h.filter(x=>!String(x).startsWith('dbx:'))))}
   await syncLoad();
   jamBoot();
