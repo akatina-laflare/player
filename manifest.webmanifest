@@ -26,7 +26,7 @@
       "purpose": "maskable"
     }
   ],
-  "id": "./",
+  "id": "studio-player",
   "description": "Il player per ascoltare le tue produzioni",
   "display_override": [
     "standalone"
