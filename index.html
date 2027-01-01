@@ -633,6 +633,41 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   .fold #pane{position:relative}.fold #songTools:not([hidden]){flex-direction:row;top:176px;right:auto!important;left:238px}.fold #songTools .actions{order:0;margin:0}
   .fold #songTools #playAll{background:var(--accent)}
 }
+
+/* ===== schede in basso e vetro ===== */
+:root{--sb:max(8px,calc(env(safe-area-inset-bottom,0px) - 8px));--tb:0px;
+  --g1:rgba(255,255,255,.66);--g2:rgba(255,255,255,.42);--gr:rgba(255,255,255,.95);--gl:rgba(21,19,24,.10);--gs:0 8px 24px rgba(20,16,30,.14);--gp:rgba(21,19,24,.08)}
+:root[data-theme=dark]{--g1:rgba(70,68,76,.52);--g2:rgba(24,23,28,.5);--gr:rgba(255,255,255,.42);--gl:rgba(255,255,255,.14);--gs:0 8px 24px rgba(0,0,0,.4);--gp:rgba(255,255,255,.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--g1:rgba(70,68,76,.52);--g2:rgba(24,23,28,.5);--gr:rgba(255,255,255,.42);--gl:rgba(255,255,255,.14);--gs:0 8px 24px rgba(0,0,0,.4);--gp:rgba(255,255,255,.14)}}
+.tb{--tb:68px}
+#seg{position:fixed;left:10px;right:10px;bottom:var(--sb);z-index:5;max-width:min(520px,calc(100% - 20px));height:60px;margin:0 auto;padding:5px;border-radius:30px;background:var(--n-bg);box-shadow:inset 0 0 0 1px var(--gl),var(--gs);contain:layout style;transition:transform .4s var(--ios);transform-origin:50% 100%;will-change:transform}
+#seg[hidden]{display:none}
+#seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;font-size:11px;font-weight:600;color:var(--fg);border-radius:25px}
+#seg button[aria-selected=true]{color:var(--accent)}
+#seg button::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+#seg [data-tab=songs]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='18' r='3'/%3E%3Ccircle cx='18' cy='16' r='3'/%3E%3Cpath d='M10 18V6l11-2v12'/%3E%3C/svg%3E")}#seg [data-tab=folders]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z'/%3E%3C/svg%3E")}#seg [data-tab=favs]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z'/%3E%3C/svg%3E")}#seg [data-tab=playlists]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h9M4 18h7'/%3E%3Ccircle cx='16.5' cy='17.5' r='2.5'/%3E%3Cpath d='M19 17.5V11l2.5 1'/%3E%3C/svg%3E")}
+#seg::before{top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/var(--n,3));border-radius:25px;background:var(--gp);box-shadow:none}
+#seg.compact{transform:scale(.86)}.tb .mini.compact{transform:translateY(8px) scale(.86)}.tb .mini.compact:has(.open:active){transform:translateY(8px) scale(.845)}
+.mini{bottom:calc(var(--sb) + var(--tb))}.wrap{padding-bottom:calc(130px + var(--tb))}
+.prog{bottom:calc(86px + var(--tb) + env(safe-area-inset-bottom,0px))}.instbar{bottom:calc(88px + var(--tb) + env(safe-area-inset-bottom,0px))}.az{bottom:calc(92px + var(--tb) + env(safe-area-inset-bottom,0px))}
+.selecting #seg{transform:translateY(calc(100% + 50px));pointer-events:none}.selecting .mini.mini.mini{transform:translateY(calc(100% + 50px + var(--tb)))}
+#volRow{display:none!important}
+/* la sfocatura vera sta solo su barra del brano e schede, le uniche con i brani che passano dietro. Il resto è lo stesso vetro disegnato, che non costa nulla allo scorrimento */
+.glass #seg{background:linear-gradient(160deg,var(--g1),var(--g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl),var(--gs)}
+.glass .mini{background:linear-gradient(160deg,var(--g1),color-mix(in srgb,var(--mb,var(--g2)) 46%,transparent))!important;box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl),var(--gs)!important;border-color:transparent!important}
+.glass .mini::before,.glass .mini::after{display:none}.mini{border-radius:30px}
+.glass #seg,.glass .mini{backdrop-filter:blur(14px) saturate(1.9);-webkit-backdrop-filter:blur(14px) saturate(1.9)}
+.glass .top-btns .ib,.glass #navBack{background:linear-gradient(160deg,var(--g1),var(--g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl),0 3px 10px rgba(0,0,0,.10)}
+.glass .np-head .ib,.glass .np-title .ib,.glass .np .chip,.glass .np .ctrl{background:linear-gradient(160deg,var(--np-g1),var(--np-g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl)}
+.glass .np{--np-g1:rgba(255,255,255,.72);--np-g2:rgba(255,255,255,.36)}.glass .np.dk{--np-g1:rgba(255,255,255,.17);--np-g2:rgba(255,255,255,.05)}
+.glass .np-title .ib{width:40px;height:40px;margin-left:8px}.glass .np .chip{width:50px;min-width:50px;height:50px;padding:0;border-radius:50%}.glass .np .ctrl{border-radius:46px;padding:2px 8px}
+.glass .np .chip.on{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 30%,var(--np-g1)),var(--np-g2))}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){
+  .tb{--tb:0px}.mini,.tb .mini.compact,.tb .mini.compact:has(.open:active){transform:none;bottom:16px;border-radius:24px}.selecting .mini.mini.mini{transform:translateY(calc(100% + 50px))}
+  :root{--sw:236px}.side{left:12px;top:12px;bottom:12px;width:212px;border:0;border-radius:22px;padding:14px 10px 10px;box-shadow:inset 0 0 0 1px var(--gl),var(--gs)}
+  .glass .side{background:linear-gradient(165deg,var(--g1),var(--g2));box-shadow:inset 0 1px 1px var(--gr),inset 0 0 0 1px var(--gl),var(--gs)}
+  .wrap{margin-left:0;padding-left:calc(var(--sw) + 24px)}.navbar{left:0}.nav-in{padding-left:calc(var(--sw) + 24px)}.mini,.mini.compact{left:calc(var(--sw) + 12px)}
+}
 </style>
 
 <div class="topband" id="topBand" aria-hidden="true"></div>
@@ -648,6 +683,12 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   </div>
 </div>
 <aside class="side" id="side" aria-label="Libreria"><label class="side-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sideQ" type="search" placeholder="Cerca" autocomplete="off" aria-label="Cerca titolo o cartella"></label><div class="side-l" id="sideL"></div><button class="side-i" id="sideSet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg><span>Impostazioni</span></button></aside>
+<nav class="seg" id="seg" role="tablist">
+  <button role="tab" data-tab="songs" aria-selected="true">Brani</button>
+  <button role="tab" data-tab="folders" aria-selected="false">Cartelle</button>
+  <button role="tab" data-tab="favs" aria-selected="false">Preferiti</button>
+  <button role="tab" data-tab="playlists" aria-selected="false">Playlist</button>
+</nav>
 <div class="wrap">
   <header class="top">
     <button class="back" id="back" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span id="backL">Cartelle</span></button>
@@ -662,15 +703,9 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
     </div>
     <button class="jampill" id="jamPill" hidden><i></i><span></span></button>
   </header>
-  <nav class="seg" id="seg" role="tablist">
-    <button role="tab" data-tab="songs" aria-selected="true">Brani</button>
-    <button role="tab" data-tab="folders" aria-selected="false">Cartelle</button>
-    <button role="tab" data-tab="favs" aria-selected="false">Preferiti</button>
-    <button role="tab" data-tab="playlists" aria-selected="false">Playlist</button>
-  </nav>
   <script>/* le schede accese e nel loro ordine, subito: le stesse regole di tabOrder, tabOff e tabsOn */
   try{(function(){var N={songs:'Brani',folders:'Cartelle',favs:'Preferiti',playlists:'Playlist'},K=Object.keys(N),o=(Array.isArray(B0.tabs)?B0.tabs:[]).filter(function(k,i,a){return N[k]&&a.indexOf(k)===i}),pl=JSON.parse(localStorage.getItem('sp-pl')||'{}')||{},
-    off=Array.isArray(B0.tabsOff)?B0.tabsOff:Object.keys(pl).some(function(k){return!pl[k].del})?[]:['playlists'],v=o.concat(K.filter(function(k){return o.indexOf(k)<0})).filter(function(k){return off.indexOf(k)<0}),g=document.getElementById('seg');if(!v.length)v=['songs'];g.hidden=v.length<2;document.documentElement.classList.add('b0');if(v[0]!=='songs')document.documentElement.classList.add('b0x');
+    off=Array.isArray(B0.tabsOff)?B0.tabsOff:Object.keys(pl).some(function(k){return!pl[k].del})?[]:['playlists'],v=o.concat(K.filter(function(k){return o.indexOf(k)<0})).filter(function(k){return off.indexOf(k)<0}),g=document.getElementById('seg');if(!v.length)v=['songs'];g.hidden=v.length<2;document.documentElement.classList.toggle('tb',v.length>1);document.documentElement.classList.toggle('glass',B0.glass!==false);document.documentElement.classList.add('b0');if(v[0]!=='songs')document.documentElement.classList.add('b0x');
     g.innerHTML=v.map(function(k,i){return'<button role="tab" data-tab="'+k+'" aria-selected="'+(i===0)+'">'+N[k]+'</button>'}).join('');g.style.setProperty('--n',v.length);g.style.setProperty('--i',0);if(v[0]!=='songs')document.getElementById('h1').textContent=N[v[0]]})()}catch(e){}</script>
   <div id="pane" class="pane">
   <div id="fhead" class="fhead" hidden></div>
@@ -833,7 +868,7 @@ const ICON={cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 /* ================= impostazioni ================= */
 const ACCENTS={rosso:'#e2465f',ambra:'#d98a2b',blu:'#3d7be0',verde:'#2f9e6b',viola:'#8a5cd6',grafite:'#6f6a78'};
 const SORTS={added:'Recenti',title:'Titolo',folder:'Cartella',duration:'Durata',plays:'Più ascoltati'};
-const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'tinta',tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
+const SET=Object.assign({theme:'auto',accent:'rosso',coverStyle:'grafite',glass:true,tech:false,sort:'added',crossKeep:true},(()=>{try{return JSON.parse(ls.get('sp-settings')||'{}')}catch(e){return{}}})());
 const saveSet=()=>ls.set('sp-settings',JSON.stringify(SET));
 const hostTheme='HOST0'in window?window.HOST0:document.documentElement.getAttribute('data-theme');/* quello di partenza, non quello messo in anticipo qui sopra */
 /* Libreria e brano hanno lo stesso sfondo (bianco o nero pieno): la striscia dell'orologio non deve cambiare colore quando si apre un brano, solo con il tema */
@@ -847,7 +882,7 @@ function applySettings(){
   const r=document.documentElement;
   if(SET.theme==='auto'){if(hostTheme)r.setAttribute('data-theme',hostTheme);else r.removeAttribute('data-theme')}else r.setAttribute('data-theme',SET.theme);
   r.style.setProperty('--accent',ACCENTS[SET.accent]||ACCENTS.rosso);
-  SET.tech=false;$('techCard').hidden=true;r.classList.toggle('cov-classica',SET.coverStyle==='classica');r.classList.toggle('cov-tinta',SET.coverStyle==='tinta');statusBar();
+  SET.tech=false;$('techCard').hidden=true;r.classList.toggle('cov-classica',SET.coverStyle==='classica');r.classList.toggle('cov-tinta',SET.coverStyle==='tinta');r.classList.toggle('glass',SET.glass!==false);statusBar();
 }
 
 /* ================= stato ================= */
@@ -918,7 +953,7 @@ function toastKind(m){return/…$/.test(m)?'load':/ferma tra|^Timer/.test(m)?'ti
   /non (riesc|rispo|riuscit|trov|si apre|sembra|è|ha |lo permette|resteranno)|^non |interrott|annullat|pieno|^(Serve|Senza) internet|sola lettura|troppo|storto|si è scollegato|instabile|controlla|bloccato|64-bit/i.test(m)?'warn':
   /^(Quest|Sto |Solo |Collega |Ricollega|Scegli|Dai |Aspetta|Lascia|Per |Fai |Il |La |Nessun|Niente|Nell|B deve|Hai scelto|Apri|Tocca|È già|Sono già|Su |Sei nella)/.test(m)?'info':
   /aggiunt|tolt|rimoss|eliminat|svuotat|copiat|collegat|salvat|scaricat|caricat|cancellat|nascost|ripristinat|riportat|esportat|aggiornat|pront|protett|installat|attiv|fissat|terminat|ultima versione|in coda|riproduzione$|nuov|^Data|^Chiave/i.test(m)?'ok':'info'}
-function toastPos(){const t=$('toast');t.style.setProperty('--up',$('np').classList.contains('open')||$('sheet').classList.contains('show')?'0px':!$('prog').hidden?'150px':$('mini').hidden?'8px':deskNow()?'98px':'78px')}
+function toastPos(){const t=$('toast');t.style.setProperty('--up',$('np').classList.contains('open')||$('sheet').classList.contains('show')?'0px':(!$('prog').hidden?150:$('mini').hidden?8:deskNow()?98:78)+(!deskNow()&&!$('seg').hidden?66:0)+'px')}
 const deskQ=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)'),deskNow=()=>deskQ.matches;
 function toast(m,ms=2400,o={}){const t=$('toast');toast.last=m=String(m);let a=o.a||m,b=o.s||'';const k=o.k||(o.t?'art':toastKind(m));
   if(!o.a&&!b){const x=/^(.{3,60}?)(?:: |\. (?=[A-ZÈ])|, (?=aspetta|chi ))(.+)$/s.exec(m);if(x){a=x[1];b=x[2][0].toUpperCase()+x[2].slice(1)}}
@@ -1221,7 +1256,7 @@ function renderLib(){const tabs=renderSeg();if(TABS[S.tab]&&!tabs.includes(S.tab
   const view=S.tab+'|'+(S.folder||'')+'|'+(S.pl||'')+'|'+(inFolder?fSort():SET.sort);const animate=!tabQuiet&&view!==lastView;lastView=view;
   document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===S.tab||(inFolder&&b.dataset.tab==='folders')||(inPl&&b.dataset.tab==='playlists'))));
   $('seg').style.setProperty('--n',tabs.length);if(!tabDrag)$('seg').style.setProperty('--i',Math.max(0,tabs.indexOf(inFolder?'folders':inPl?'playlists':S.tab)));
-  $('seg').hidden=sub||tabs.length<2;$('back').hidden=!sub;$('folderMore').hidden=!sub;$('backL').textContent=backLabel();$('sortBtn').hidden=inPl;
+  $('seg').hidden=tabs.length<2;document.documentElement.classList.toggle('tb',tabs.length>1);$('back').hidden=!sub;$('folderMore').hidden=!sub;$('backL').textContent=backLabel();$('sortBtn').hidden=inPl;
   if(!tabDrag)$('h1').textContent=$('navT').textContent=inFolder?lastSeg(S.folder):inPl?plGet()[S.pl].name:tabName(S.tab);$('navBack').hidden=!sub;
   $('sortL').textContent=SORTS[inFolder?fSort():SET.sort];
   const L=$('list'),G=$('grid'),E=$('emptyBox'),FH=$('fhead');E.innerHTML=noteOf(S.tab);
@@ -1962,10 +1997,11 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
     ${seg('theme',[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']])}
     <div class="sec">Colore</div>
     <div class="swatches" role="group" aria-label="Colore">${Object.entries(ACCENTS).map(([k,c])=>`<button class="sw" data-acc="${k}" aria-label="${k}" aria-pressed="${SET.accent===k}" style="background:${c}"></button>`).join('')}</div>
+    <div class="opts"><div class="opt"><span class="lbl">Effetto vetro<span class="s" style="display:block;margin-top:2px;white-space:normal">Spegnilo se lo scorrimento non è fluido</span></span><button class="toggle" role="switch" id="tgGlass" aria-checked="${SET.glass!==false}" aria-label="Effetto vetro"></button></div></div>
     <div class="sec">Copertine</div>
-    ${seg('coverStyle',[['tinta','Colori'],['grafite','Grafite'],['classica','Classica']])}
+    ${seg('coverStyle',[['grafite','Grafite'],['classica','Classica'],['tinta','Colori']])}
     <p class="note">Puoi cambiare la copertina di un brano o di una cartella dal suo menu ···. Un'immagine messa nella cartella (per esempio cover.jpg) vale per tutti i suoi brani.</p>`],
-  tabs:['Schede','main',()=>`<div class="sec">Schede in alto</div>
+  tabs:['Schede','main',()=>`<div class="sec">Schede</div>
     <div class="opts" id="tabSet"></div>
     <p class="note">Trascina le righe per cambiare l'ordine. All'avvio si apre la prima.</p>`],
   mem:['Memoria '+DEL,'main',()=>`<div class="sec">Spazio per i brani pronti</div>
@@ -1982,6 +2018,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
     el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>settingsSheet(b.dataset.go,+b.dataset.dir||1));
     const on=(q,f)=>{const b=el.querySelector(q);if(b)b.onclick=f};
     if(page==='sync')syncMount(el);
+    on('#tgGlass',e=>{SET.glass=SET.glass===false;saveSet();applySettings();e.currentTarget.setAttribute('aria-checked',String(SET.glass))});
     on('#tgKeep',e=>{SET.dbxKeep=!SET.dbxKeep;saveSet();e.currentTarget.setAttribute('aria-checked',String(SET.dbxKeep));if(SET.dbxKeep)dbxKeepAll()});
     el.querySelectorAll('.segs').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{SET[sg.dataset.key]=b.dataset.v;saveSet();applySettings();sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();updateNow()}));
     el.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{SET.accent=b.dataset.acc;saveSet();applySettings();el.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -2904,7 +2941,7 @@ function tintOf(c){let p=tints.get(c);if(p)return p;p=new Promise(ok=>{const i=n
     if(!tot||W(n)/tot<.03){ok([0,0]);return}ok([(Math.atan2(q[2],q[1])*180/Math.PI+360)%360,q[3]/q[0]])}catch(e){ok(null)}};i.src=artUrl(c)});
   tints.set(c,p);if(tints.size>80)tints.delete(tints.keys().next().value);return p}
 const hex=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
-const autoHS=seed=>SET.coverStyle==='tinta'?[(autoCol(seed).h+12)%360,.5]:null;
+const autoHS=seed=>SET.coverStyle==='tinta'?[(autoCol(seed).h+12)%360,.5]:SET.coverStyle==='grafite'?[260,.07]:null;
 function tint(t){const c=coverOf(t)||'',k=c||SET.coverStyle+'|'+seedOf(t);if(k===tintCur)return;tintCur=k;if(!c){tintHSL=autoHS(seedOf(t));tintPaint();return}tintOf(c).then(v=>{if(tintCur!==c)return;tintHSL=v;tintPaint()})}
 function tintPaint(){const n=$('np'),v=tintHSL,dk=darkNow();n.classList.toggle('tinted',!!v);n.classList.toggle('dk',dk);const M=$('mini');M.classList.toggle('tn',!!v);if(v)M.style.setProperty('--mb',dk?hex(v[0],Math.min(.5,v[1]*.7),.17):hex(v[0],Math.min(.7,v[1]),.92));
   if(v){const[h,s]=v,S1=Math.min(.68,s*.85);n._top=dk?hex(h,S1,.31):hex(h,Math.min(.75,s),.84);n.style.setProperty('--t1',n._top);n.style.setProperty('--t2',dk?hex(h,S1,.13):hex(h,Math.min(.7,s),.945))}
@@ -2961,7 +2998,7 @@ const navFit=(()=>{const nb=$('navbar'),h=$('h1'),R=document.documentElement;let
     nb.style.setProperty('--b',b.toFixed(2));nb.style.setProperty('--t',t.toFixed(2));h.style.opacity=o===1?'':o.toFixed(2);$('folderMore').style.opacity=h.style.opacity};
   const fit=()=>{const q=$('setBtn').getBoundingClientRect(),n=$('navSet').getBoundingClientRect();if(q.height)Y=Math.max(1,Math.round(q.top+window.scrollY-n.top));upd()};
   window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',fit);fit();return fit})();
-(()=>{const m=$('mini');let lastY=window.scrollY,acc=0,small=false;const set=v=>{if(v!==small){small=v;m.classList.toggle('compact',v)}};
+(()=>{const m=$('mini');let lastY=window.scrollY,acc=0,small=false;const set=v=>{if(v!==small){small=v;m.classList.toggle('compact',v);$('seg').classList.toggle('compact',v)}};
   window.addEventListener('scroll',()=>{const y=window.scrollY,d=y-lastY;lastY=y;if((d>0)!==(acc>0))acc=0;acc+=d;
     if(y<80||acc<-24)set(false);else if(!small&&acc>36&&window.innerHeight+y<document.documentElement.scrollHeight-4)set(true)},{passive:true})})();
 (()=>{const A=$('az'),B=$('azB');let cur='',held=false;
@@ -3027,10 +3064,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=148;
+const APP_NUM=149;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20270101160000';
+const APP_VER='20270101170000';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -3216,7 +3253,7 @@ function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document
   setTimeout(()=>{if(SET.coverStyle!=='tinta')artPNG({name:''})},1800);setTimeout(()=>cacheOrphans().catch(()=>{}),7000);
   if(native){audio.sync();sysHud(true)}
   /* ora Dropbox vince sui doppioni: i brani Dropbox nascosti come doppioni di Drive tornano visibili (una volta sola) */
-  if(SET.uiV!==5){SET.uiV=5;SET.coverStyle='tinta';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
+  if(SET.uiV!==6){SET.uiV=6;SET.coverStyle='grafite';SET.tech=false;saveSet();applySettings();render();if(S.curId)updateNow()}
   if(SET.dedupeV!==2){SET.dedupeV=2;saveSet();const h=hiddenIds();if(h.some(x=>String(x).startsWith('dbx:')))ls.set('sp-hidden',JSON.stringify(h.filter(x=>!String(x).startsWith('dbx:'))))}
   await syncLoad();
   jamBoot();
