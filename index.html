@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" href="icon-192.png?v=3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -23,7 +23,7 @@ try{if(!window.macApp)(function(){var q=new URLSearchParams(location.search),h=n
   else if(ss.getItem('sp-mac')&&(h.has('gk')||h.has('gderr'))){ss.removeItem('sp-mac');to='gd?'+(h.has('gk')?'gk='+encodeURIComponent(h.get('gk')):'gderr='+encodeURIComponent(h.get('gderr')))}
   if(!to)return;to='studioplayer://'+to;history.replaceState(null,'',location.pathname);
   var d=document.createElement('div');d.id='macBack';d.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;background:Canvas;color:CanvasText;color-scheme:light dark;font:16px -apple-system,sans-serif';
-  d.innerHTML='<img src="icon-192.png?v=2" alt="" width="84" height="84" style="border-radius:20px"><div style="font-size:20px;font-weight:700">Torna in Studio Player</div><a style="background:#e2465f;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Apri Studio Player</a><div style="opacity:.6">Poi puoi chiudere questa scheda.</div>';
+  d.innerHTML='<img src="icon-192.png?v=3" alt="" width="84" height="84" style="border-radius:20px"><div style="font-size:20px;font-weight:700">Torna in Studio Player</div><a style="background:#e2465f;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Apri Studio Player</a><div style="opacity:.6">Poi puoi chiudere questa scheda.</div>';
   d.querySelector('a').href=to;document.body.appendChild(d);location.href=to})()}catch(e){}</script>
 <script>/* prima che la pagina si veda: tema e colore scelti, letti dalle impostazioni salvate */
 try{var B0=JSON.parse(localStorage.getItem('sp-settings')||'{}')||{},R0=document.documentElement;window.HOST0=R0.getAttribute('data-theme');
@@ -1984,7 +1984,7 @@ async function settingsSheet(page,dir){page=typeof page==='string'?page:'main';
   main:['Impostazioni',null,()=>`<div class="opts">${go('sync',SETI.sync,'Sincronizzazione',syncState().h)}</div>
     <div class="opts">${go('look',SETI.look,'Aspetto',{auto:'Automatico',light:'Chiaro',dark:'Scuro'}[SET.theme])}${go('tabs',ICON.folder,'Schede')}${go('mem',SETI.mem,'Memoria '+DEL,(b=>b?fmtSize(b):'vuota')(cacheUsed()+mine.reduce((s,t)=>s+(t.size||0),0)))}</div>
     <div class="opts"><button class="opt${nDup?' danger':''}" id="dedupe" ${nDup?'':'disabled'}>${SETI.dup}<span class="lbl">Rimuovi i doppioni</span><span class="hint">${nDup||'nessuno'}</span></button><button class="opt" id="setTrash">${ICON.trash}<span class="lbl">Eliminati</span><span class="hint">${hiddenIds().length||'nessuno'}</span></button></div>
-    <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=2" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
+    <div class="opts">${!isApp()&&(instEvt||!IOS)?`<button class="opt" id="instBtn"><img src="icon-192.png?v=3" alt="" style="width:22px;height:22px;border-radius:6px"><span class="lbl">Installa come app</span><span class="hint">${IOS?'':'computer'}</span></button>`:''}<button class="opt" id="updBtn">${SETI.upd}<span class="lbl">Controlla aggiornamenti</span><span class="hint">${APP_TXT}</span></button></div>`],
   sync:['Sincronizzazione','main',()=>`<div id="syncBox">${syncHTML()}</div><div class="sec">Servizi collegati</div><div class="opts">${go('dbx',ICON.cloud,'Dropbox','',onD?nOf('dbx'):'Non collegato')}${go('gd',ICON.cloud,'Google Drive','',onG?nOf('gd'):'Non collegato')}</div>`],
   dbx:['Dropbox','sync',()=>dbxSettingsHTML()],
   gd:['Google Drive','sync',()=>(onG?'<p class="note" id="gdStatus">Controllo la connessione…</p>':'')+gdSettingsHTML()],
@@ -3057,10 +3057,10 @@ window.addEventListener('pagehide',savePos);
 
 /* ================= aggiornamenti automatici ================= */
 /* numero mostrato nelle impostazioni: conta le pubblicazioni del player dalla prima (9 ottobre 2026). Va aumentato di 1 a ogni pubblicazione, insieme ad APP_VER */
-const APP_NUM=152;
+const APP_NUM=153;
 /* si legge 1.9.9, poi 1.9.10, 1.9.11…: la 2.0 si fa solo se la chiede Dario */
 const APP_TXT='1.9.'+(APP_NUM-90);
-const APP_VER='20270101200000';
+const APP_VER='20270101201000';
 let updChecking=false,updAt=0;
 async function checkUpdate(manual){if(updChecking||location.protocol!=='https:'||!/github\.io$/.test(location.hostname))return;if(!manual&&Date.now()-updAt<180e3)return;updAt=Date.now();updChecking=true;
   try{const r=await fetch(REDIR+'?check='+Date.now(),{cache:'no-store'});const tx=await r.text();const m=tx.match(/const APP_VER='(\d+)'/);
@@ -3230,7 +3230,7 @@ async function doInstall(){const b=$('instBar');if(b)b.remove();
   if(!instEvt){toast(IOS?'Su iPhone: tocca Condividi › Aggiungi alla schermata Home':'Nel menu del browser (⋮) scegli "Installa Studio Player" o l\'icona di installazione nella barra degli indirizzi',5000);return}
   const e=instEvt;instEvt=null;try{e.prompt();const r=await e.userChoice;if(r&&r.outcome==='dismissed')instEvt=null}catch(x){}}
 function installBar(){if(!instEvt||$('instBar')||isApp())return;const d=document.createElement('div');d.id='instBar';d.className='instbar';
-  d.innerHTML=`<img src="icon-192.png?v=2" alt=""><div class="txt"><b>Installa Studio Player</b><span>Si apre come un'app, con la sua icona</span></div><button class="btn" id="instGo">Installa</button><button class="ib" id="instNo" aria-label="Non ora">${ICON.x}</button>`;
+  d.innerHTML=`<img src="icon-192.png?v=3" alt=""><div class="txt"><b>Installa Studio Player</b><span>Si apre come un'app, con la sua icona</span></div><button class="btn" id="instGo">Installa</button><button class="ib" id="instNo" aria-label="Non ora">${ICON.x}</button>`;
   document.body.appendChild(d);d.querySelector('#instGo').onclick=doInstall;d.querySelector('#instNo').onclick=()=>{ls.set('sp-inst-no','1');d.remove()}}
 
 /* ================= avvio ================= */
